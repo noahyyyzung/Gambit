@@ -30,7 +30,6 @@
     <b>Trigger</b> at either hip box: draw a card (press 3 times for a full hand)<br>
     <b>Hold grip</b>: charge the cards (longer = bigger CraKOOM)<br>
     <b>Flick your wrist and let go</b> of trigger + grip: throw the whole hand<br>
-    <b>Move your hand</b> after the throw: steer (slow = smooth curve, fast = sharp turn)<br>
     <b>Left stick</b> move · click to sprint · <b>Right stick</b> snap turn · <b>A</b> jump · <b>B</b> reset targets
   </div>
   <button id="go" disabled>LOADING…</button>
@@ -719,28 +718,30 @@ for (let i = 0; i < 2; i++) {
     hist: [], vLocal: new V3(), vWorld: new V3(), vSteer: new V3(), ang: 0,
     steer: [], lastDraw: -9, lastBuzz: 0, chargeSnd: null, light: null, tracked: false,
   };
-  h.light = new THREE.PointLight(0x4fa8ff, 0, 2.5, 2); grip.add(h.light); h.light.position.set(0, .03, -.1);
+  h.hand = new THREE.Group(); rig.add(h.hand); h.hand.visible = false;
+  h.light = new THREE.PointLight(0x4fa8ff, 0, 2.5, 2); h.hand.add(h.light); h.light.position.set(0, .02, -.12);
   ray.addEventListener('connected', e => { h.gp = e.data.gamepad; h.side = e.data.handedness || h.side; buildHandModel(h); });
   ray.addEventListener('disconnected', () => { h.gp = null; h.tracked = false; });
   hands.push(h);
 }
 function buildHandModel(h) {
-  if (h.model) h.grip.remove(h.model);
+  if (h.model) h.hand.remove(h.model);
   h.mat = h.side === 'left' ? AVM.gloveL : AVM.glove;
   h.model = makeHand(h.mat, h.side === 'left');
-  h.grip.add(h.model);
+  h.model.rotation.z = h.side === 'left' ? Math.PI / 2 : -Math.PI / 2;   // palm faces in, thumb on top, like gripping the controller
+  h.hand.add(h.model);
 }
 // card fan pose inside the grip (between index + middle fingers, face up)
 const qBase = new Q().setFromAxisAngle(new V3(1, 0, 0), -Math.PI / 2);
-const qTilt = new Q().setFromAxisAngle(new V3(1, 0, 0), .32);
+const qTilt = new Q();
 function layoutHand(h, t) {
   const n = h.cards.length;
   h.cards.forEach((card, k) => {
     const fan = n === 1 ? 0 : (k - (n - 1) / 2) * .26 * (h.side === 'left' ? -1 : 1);
     const qf = new Q().setFromAxisAngle(UP, fan);
     const q = qTilt.clone().multiply(qf).multiply(qBase);
-    const off = new V3(0, 0, -CH / 2 + .012).applyQuaternion(qTilt.clone().multiply(qf));
-    card.position.set(0, .024 + k * .0018, -.062).add(off);
+    const off = new V3(0, 0, -CH / 2 + .022).applyQuaternion(qf);
+    card.position.set(0, .018 + k * .0018, -.075).add(off);   // pinched between index + middle, pointing forward
     card.quaternion.copy(q);
     const a = card.userData.appear;
     if (a !== undefined && a < 1) { card.userData.appear = Math.min(1, a + 1 / 9); const s = .5 + .5 * card.userData.appear; card.scale.setScalar(s); }
@@ -929,7 +930,7 @@ function standBoard(mesh, x, z, ry) {
     x.fillStyle = '#bfe3ff'; x.textAlign = 'center'; x.shadowColor = '#3f9cff'; x.shadowBlur = 10;
     x.font = 'italic bold 40px Georgia'; x.fillText('HOW THE DEALER PLAYS', w / 2, 58);
     x.shadowBlur = 0; x.textAlign = 'left'; x.font = '24px Georgia'; x.fillStyle = '#cfe2ff';
-    [['TRIGGER at a hip box', 'draw a card (x3 = full hand)'], ['HOLD GRIP', 'charge — longer = bigger blast'], ['FLICK + LET GO', 'throw the whole hand'], ['MOVE YOUR HAND', 'steer the cards in flight'], ['B', 'reset targets']].forEach(([a, b2], i) => {
+    [['TRIGGER at a hip box', 'draw a card (x3 = full hand)'], ['HOLD GRIP', 'charge — longer = bigger blast'], ['FLICK + LET GO', 'throw the whole hand'], ['A', 'jump'], ['B', 'reset targets']].forEach(([a, b2], i) => {
       x.fillStyle = '#7fc4ff'; x.font = 'bold 22px Georgia'; x.fillText(a, 34, 120 + i * 56);
       x.fillStyle = '#cfe2ff'; x.font = '22px Georgia'; x.fillText(b2, 34, 146 + i * 56);
     });
@@ -1095,18 +1096,6 @@ function updateFlights(dt) {
   for (let i = flights.length - 1; i >= 0; i--) {
     const f = flights[i]; f.age += dt;
     _dir.copy(f.vel).normalize();
-    // steering: the throwing hand guides the cards; slow moves = smooth curve, fast = sharp turn
-    if (f.age > .18 && f.turned < MAX_TURN && f.hand.steer.includes(f)) {
-      _lat.copy(f.hand.vSteer).addScaledVector(_dir, -f.hand.vSteer.dot(_dir));
-      const s = _lat.length();
-      if (s > .16) {
-        const rate = Math.min(9.5, 2.7 * (s - .16) + .6);
-        const ang = Math.min(rate * dt, MAX_TURN - f.turned);
-        _lat.divideScalar(s);
-        _dir.multiplyScalar(Math.cos(ang)).addScaledVector(_lat, Math.sin(ang)).normalize();
-        f.turned += ang;
-      }
-    }
     f.vel.copy(_dir).multiplyScalar(f.speed);
     f.vel.y -= G * dt; f.speed = f.vel.length() * (1 - .05 * dt);
     _dir.copy(f.vel).normalize();
@@ -1187,8 +1176,9 @@ function nearestBox(p) {
 function updateHand(h, t, dt) {
   const gp = h.gp;
   h.tracked = !!gp && renderer.xr.isPresenting;
-  if (h.model) h.model.visible = h.tracked;
+  h.hand.visible = h.tracked;
   if (!h.tracked) return;
+  h.hand.position.copy(h.grip.position); h.hand.quaternion.copy(h.ray.quaternion);
   trackVelocity(h, t);
   const trig = gp.buttons[0] ? gp.buttons[0].value > .5 : false;
   const grip = gp.buttons[1] ? gp.buttons[1].value > .5 : false;
@@ -1201,7 +1191,7 @@ function updateHand(h, t, dt) {
       if (h.cards.length < 3) {
         const [r, s] = drawFromDeck();
         const card = makeCard(r, s); card.userData.appear = 0; card.scale.setScalar(.5);
-        h.grip.add(card); h.cards.push(card);
+        h.hand.add(card); h.cards.push(card);
         setCardCharge(card, h.charge);
         sfxDraw(wp); buzz(h, .35, 35); h.lastDraw = t;
       } else buzz(h, .1, 20);
@@ -1316,7 +1306,7 @@ function updateAvatar(dt) {
     const isLeft = h.side === 'left', s = isLeft ? 0 : 1, sx = isLeft ? -1 : 1;
     const S = av.root.localToWorld(new V3(sx * .19, shY - .03, .01));
     let W;
-    if (h.tracked) W = h.grip.localToWorld(new V3(0, 0, .08));
+    if (h.tracked) W = h.hand.localToWorld(new V3(0, 0, .08));
     else W = S.clone().add(new V3(0, -.56, 0)).addScaledVector(right, sx * .05);
     const pole = new V3(0, -1, 0).addScaledVector(right, sx * .7).addScaledVector(fwd, -.4);
     const E = solveElbow(S, W, pole, .3, .29, new V3());
