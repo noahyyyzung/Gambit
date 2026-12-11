@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>SATISFACTORY</title>
-<meta name="claude:search" content="SATISFACTORY is a hand-tracking satisfying simulator for Meta Quest 3 with a lobby and game modes. In Particles you punch, slap, pinch-pull and flick shockwaves through thousands of colorful zero-gravity orbs in a white room. In Sand Beach you dig, scoop and pour realistic grains of sand on an open beach, stamp sand castles with a bucket, rake patterns and dig up shells. In Pop Shop you press bubble wrap, a rainbow pop-it and a full-size clicky keyboard that types onto a little screen on a wooden table with your fingertips, and hit a big red confetti button. It also runs in a normal browser with mouse controls.">
+<meta name="claude:search" content="SATISFACTORY is a hand-tracking satisfying simulator for Meta Quest 3 with a lobby and game modes. In Sand Beach you dig, scoop and pour realistic grains of sand on an open beach, stamp sand castles with a bucket, rake patterns and dig up shells. In Pop Shop you press bubble wrap, a rainbow pop-it and a full-size clicky keyboard that types onto a little screen on a wooden table with your fingertips, and hit a big red confetti button. It also runs in a normal browser with mouse controls.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -29,7 +29,7 @@ h1 span:nth-child(8n+5){color:#00b7ff}h1 span:nth-child(8n+6){color:#3d5cff}h1 s
 #msg{flex-basis:100%;margin:0;font-size:14px;color:#4a4458;max-width:560px}
 #lob{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;gap:16px;flex-wrap:wrap;padding:150px 16px 90px;pointer-events:none}
 #lob button{pointer-events:auto;width:min(340px,100%);min-height:180px;border:0;border-radius:26px;background:#17131f;color:#fff;text-align:left;padding:24px;cursor:pointer;font:500 16px Rubik,sans-serif;display:flex;flex-direction:column;gap:8px}
-#lob b{font-size:30px;line-height:1.05}#lob button:first-child b{color:#3dc8ff}#lob button:nth-child(2) b{color:#ffd23a}#lob button:last-child b{color:#ff6bdf}
+#lob b{font-size:30px;line-height:1.05}#lob button:first-child b{color:#ffd23a}#lob button:last-child b{color:#ff6bdf}
 #lob span{color:#d8d2e6}#lob i{font-style:normal;font-weight:700;margin-top:auto;color:#ffd23a}
 #bot{position:fixed;inset:auto 0 0 0;padding:10px 12px 14px;pointer-events:none}
 #bar{display:flex;gap:8px;overflow-x:auto;pointer-events:auto;padding-bottom:2px}
@@ -49,7 +49,6 @@ h1 span:nth-child(8n+5){color:#00b7ff}h1 span:nth-child(8n+6){color:#3d5cff}h1 s
   <p id="msg"></p>
 </div>
 <div id="lob">
-  <button type="button" data-m="particles"><b>Particles</b><span>Punch, slap, pinch and flick thousands of zero-gravity orbs.</span><i>Start</i></button>
   <button type="button" data-m="sand"><b>Sand Beach</b><span>Dig, scoop and pour realistic sand, stamp castles with the bucket and dig up shells.</span><i>Start</i></button>
   <button type="button" data-m="pop"><b>Pop Shop</b><span>Pop bubble wrap and pop-its, type on a full-size keyboard and smash the big red button.</span><i>Start</i></button>
 </div>
@@ -63,20 +62,7 @@ h1 span:nth-child(8n+5){color:#00b7ff}h1 span:nth-child(8n+6){color:#3d5cff}h1 s
 {
 const $=s=>document.querySelector(s);
 const ROOM={x:3,y:3.2,z:3};
-const CENTER=new THREE.Vector3(0,1.3,-.85);
-const MODES=[
-  {n:'Mold',damp:1.5,coh:5,e:.45,pe:.15},
-  {n:'Float',damp:.12,coh:1.2,e:.85,pe:.45},
-  {n:'Hyper',damp:0,coh:0,e:1,pe:.9},
-  {n:'Sculpt',damp:14,coh:0,e:.2,pe:0}];
-const SHAPES=['Ball','Cube','Ring','Tower','Wall'];
-const PALS=['Rainbow','Neon','Sunset','Ocean','Candy'];
-const COUNTS=[2500,5000,8000,12000];
-const SIZES=[{n:'Small',r:.016},{n:'Medium',r:.022},{n:'Large',r:.03}];
-const S={mode:0,shape:0,pal:0,count:1,size:1,objects:true};
-try{Object.assign(S,JSON.parse(localStorage.getItem('spectral')||'{}'))}catch(e){}
-try{const o=JSON.parse(localStorage.getItem('satisfactory')||'{}');Object.assign(S,o.S||{})}catch(e){}
-const save=()=>{try{localStorage.setItem('satisfactory',JSON.stringify({S,PS,SB}))}catch(e){}};
+const save=()=>{try{localStorage.setItem('satisfactory',JSON.stringify({PS,SB}))}catch(e){}};
 
 /* shared scratch objects */
 const UP=new THREE.Vector3(0,1,0),ZAX=new THREE.Vector3(0,0,1);
@@ -116,228 +102,6 @@ plane(W2,H,[0,H/2,-ROOM.z],[0,0,0],0xffffff);
 plane(W2,H,[0,H/2,ROOM.z],[0,Math.PI,0],0xffffff);
 plane(D2,H,[-ROOM.x,H/2,0],[0,Math.PI/2,0],0xf8f9fb);
 plane(D2,H,[ROOM.x,H/2,0],[0,-Math.PI/2,0],0xf8f9fb);}
-
-/* ===================== PARTICLES MODE ===================== */
-const partGroup=new THREE.Group();partGroup.visible=false;scene.add(partGroup);
-const OBJ=[
-  {t:'box',c:[1.7,.5,-1.6],h:[.5,.5,.5]},
-  {t:'sph',c:[-1.5,1.45,-1.3],r:.45},
-  {t:'box',c:[1.9,1.6,1.3],h:[.25,1.6,.25]},
-  {t:'sph',c:[-1.2,.35,1.4],r:.35},
-  {t:'box',c:[0,2.55,-1.9],h:[.9,.06,.35]}];
-const objGroup=new THREE.Group();partGroup.add(objGroup);
-const objMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.55,metalness:0});
-for(const o of OBJ){
-  const g=o.t==='box'?new THREE.BoxGeometry(o.h[0]*2,o.h[1]*2,o.h[2]*2):new THREE.SphereGeometry(o.r,40,24);
-  const m=new THREE.Mesh(g,objMat);m.position.set(...o.c);objGroup.add(m);
-}
-objGroup.visible=S.objects;
-
-/* real 3D balls: one instanced sphere mesh, lit, so they have depth in both eyes */
-const ballG=new THREE.IcosahedronGeometry(1,2);
-const ballM=new THREE.MeshPhongMaterial({color:0xffffff,specular:0x666666,shininess:70});
-let N=0,R=.022,P,V,C,balls,MA,TS,MASK,cnt,idx,cellH,ci;
-const hsh=(x,y,z)=>(Math.imul(x,92837111)^Math.imul(y,689287499)^Math.imul(z,283923481))&MASK;
-function sync(){for(let i=0,o=12;i<N*3;i+=3,o+=16){MA[o]=P[i];MA[o+1]=P[i+1];MA[o+2]=P[i+2]}balls.instanceMatrix.needsUpdate=true}
-function build(){
-  N=COUNTS[S.count];R=SIZES[S.size].r;
-  P=new Float32Array(N*3);V=new Float32Array(N*3);C=new Float32Array(N*3);
-  TS=1;while(TS<N*2)TS<<=1;MASK=TS-1;
-  cnt=new Int32Array(TS+1);idx=new Int32Array(N);cellH=new Int32Array(N);ci=new Int32Array(N*3);
-  if(balls){partGroup.remove(balls);balls.dispose()}
-  balls=new THREE.InstancedMesh(N>6000?new THREE.IcosahedronGeometry(1,1):ballG,ballM,N);
-  balls.instanceMatrix.setUsage(THREE.DynamicDrawUsage);balls.frustumCulled=false;
-  MA=balls.instanceMatrix.array;
-  for(let i=0;i<N;i++){const o=i*16;MA.fill(0,o,o+16);MA[o]=MA[o+5]=MA[o+10]=R;MA[o+15]=1}
-  balls.instanceColor=new THREE.InstancedBufferAttribute(C,3);
-  partGroup.add(balls);
-  shape();
-}
-function metric(k,x,y,z){
-  switch(k){
-    case 0:return Math.hypot(x,y,z);
-    case 1:return Math.max(Math.abs(x),Math.abs(y),Math.abs(z));
-    case 2:{const q=Math.hypot(x,y)-.42;return Math.hypot(q,z)}
-    case 3:return Math.max(Math.hypot(x,z)*2.4,Math.abs(y));
-    default:return Math.max(Math.abs(x),Math.abs(y),Math.abs(z)*9);
-  }
-}
-function shape(){
-  const s=R*2.02,L=s*Math.cbrt(N)*1.45,n=Math.ceil(L/s),k=S.shape;
-  const pts=[],ms=[];
-  for(let a=-n;a<=n;a++)for(let b=-n;b<=n;b++)for(let c=-n;c<=n;c++){
-    const x=a*s+(b&1)*s*.5,y=b*s*.87,z=c*s+(b&1)*s*.29;
-    pts.push(x,y,z);ms.push(metric(k,x,y,z));
-  }
-  let lo=0,hi=L*12;
-  for(let it=0;it<30;it++){const mid=(lo+hi)/2;let c=0;for(const m of ms)if(m<mid)c++;if(c>=N)hi=mid;else lo=mid}
-  let w=0;
-  for(let i=0;i<ms.length&&w<N;i++)if(ms[i]<hi){
-    const y=pts[i*3+1]+CENTER.y;
-    P[w*3]=pts[i*3]+CENTER.x+(Math.random()-.5)*R*.1;
-    P[w*3+1]=Math.min(Math.max(y,R),ROOM.y-R);
-    P[w*3+2]=pts[i*3+2]+CENTER.z+(Math.random()-.5)*R*.1;w++;
-  }
-  for(;w<N;w++){P[w*3]=CENTER.x;P[w*3+1]=CENTER.y;P[w*3+2]=CENTER.z}
-  V.fill(0);colorize();sync();
-}
-const NEON=[0xff2bd6,0x00d5ff,0x5cff2b,0xffe600,0xff5a00,0x8a3bff].map(h=>new THREE.Color(h));
-function colorize(){
-  let y0=1e9,y1=-1e9;for(let i=0;i<N;i++){const y=P[i*3+1];if(y<y0)y0=y;if(y>y1)y1=y}
-  const col=new THREE.Color();
-  for(let i=0;i<N;i++){
-    const x=P[i*3],y=P[i*3+1],z=P[i*3+2],t=(y-y0)/((y1-y0)||1);
-    const nz=Math.sin(x*9+z*7)*Math.sin(y*8-x*5)*.5+.5,j=Math.random();
-    switch(S.pal){
-      case 0:col.setHSL(((1-t)*.84+nz*.07+j*.03)%1,1,.55);break;
-      case 1:col.copy(NEON[Math.min(5,(j<.12?j*50:nz*6)|0)]);break;
-      case 2:col.setHSL((.96+t*.17+nz*.04)%1,1,.5+t*.06);break;
-      case 3:col.setHSL(.44+t*.24+nz*.05,.95,.48+j*.08);break;
-      default:col.setHSL((.76+nz*.22+j*.04)%1,.95,.64);
-    }
-    C[i*3]=col.r;C[i*3+1]=col.g;C[i*3+2]=col.b;
-  }
-  balls.instanceColor.needsUpdate=true;
-}
-
-/* colliders from hands / controllers / mouse (particles) */
-const SEG=new Float32Array(260*13);let nSeg=0;
-const BB=[0,0,0,0,0,0];
-function addSeg(ax,ay,az,bx,by,bz,vax,vay,vaz,vbx,vby,vbz,r){
-  if(nSeg>=260)return;const o=nSeg*13;
-  SEG[o]=ax;SEG[o+1]=ay;SEG[o+2]=az;SEG[o+3]=bx;SEG[o+4]=by;SEG[o+5]=bz;
-  SEG[o+6]=vax;SEG[o+7]=vay;SEG[o+8]=vaz;SEG[o+9]=vbx;SEG[o+10]=vby;SEG[o+11]=vbz;SEG[o+12]=r;
-  const e=r+R;
-  BB[0]=Math.min(BB[0],ax-e,bx-e);BB[1]=Math.min(BB[1],ay-e,by-e);BB[2]=Math.min(BB[2],az-e,bz-e);
-  BB[3]=Math.max(BB[3],ax+e,bx+e);BB[4]=Math.max(BB[4],ay+e,by+e);BB[5]=Math.max(BB[5],az+e,bz+e);
-  nSeg++;
-}
-const ATT=[],BLASTS=[];
-let gatherT=0,hitE=0;
-function step(dt){
-  const m=MODES[S.mode],damp=Math.exp(-m.damp*dt),d2=R*2,cs=d2*1.3,inv=1/cs,cohR=cs*cs,e=m.e,pe=m.pe,coh=m.coh;
-  for(let i=0;i<N*3;i+=3){
-    let vx=V[i]*damp,vy=V[i+1]*damp,vz=V[i+2]*damp;
-    const sp=vx*vx+vy*vy+vz*vz;if(sp>196){const f=14/Math.sqrt(sp);vx*=f;vy*=f;vz*=f}
-    V[i]=vx;V[i+1]=vy;V[i+2]=vz;P[i]+=vx*dt;P[i+1]+=vy*dt;P[i+2]+=vz*dt;
-  }
-  cnt.fill(0);
-  for(let i=0;i<N;i++){
-    const x=Math.floor(P[i*3]*inv),y=Math.floor(P[i*3+1]*inv),z=Math.floor(P[i*3+2]*inv);
-    ci[i*3]=x;ci[i*3+1]=y;ci[i*3+2]=z;const h=hsh(x,y,z);cellH[i]=h;cnt[h]++;
-  }
-  for(let k=1;k<=TS;k++)cnt[k]+=cnt[k-1];
-  for(let i=0;i<N;i++)idx[--cnt[cellH[i]]]=i;
-  for(let i=0;i<N;i++){
-    const i3=i*3,ix=ci[i3],iy=ci[i3+1],iz=ci[i3+2];
-    let px=P[i3],py=P[i3+1],pz=P[i3+2];
-    const slow=coh>0&&(V[i3]*V[i3]+V[i3+1]*V[i3+1]+V[i3+2]*V[i3+2])<2.2;
-    for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++)for(let dz=-1;dz<=1;dz++){
-      const h=hsh(ix+dx,iy+dy,iz+dz),end=cnt[h+1];
-      for(let k=cnt[h];k<end;k++){
-        const j=idx[k];if(j<=i)continue;const j3=j*3;
-        const ex=P[j3]-px,ey=P[j3+1]-py,ez=P[j3+2]-pz,dd=ex*ex+ey*ey+ez*ez;
-        if(dd>=cohR||dd<1e-12)continue;
-        const d=Math.sqrt(dd),nx=ex/d,ny=ey/d,nz=ez/d;
-        if(d<d2){
-          const ov=(d2-d)*.5;
-          px-=nx*ov;py-=ny*ov;pz-=nz*ov;P[j3]+=nx*ov;P[j3+1]+=ny*ov;P[j3+2]+=nz*ov;
-          const rv=(V[j3]-V[i3])*nx+(V[j3+1]-V[i3+1])*ny+(V[j3+2]-V[i3+2])*nz;
-          if(rv<0){const jm=-(1+pe)*rv*.5;
-            V[i3]-=jm*nx;V[i3+1]-=jm*ny;V[i3+2]-=jm*nz;V[j3]+=jm*nx;V[j3+1]+=jm*ny;V[j3+2]+=jm*nz}
-        }else if(slow){
-          const f=coh*dt*(1-(d-d2)/(cs-d2));
-          V[i3]+=nx*f;V[i3+1]+=ny*f;V[i3+2]+=nz*f;V[j3]-=nx*f;V[j3+1]-=ny*f;V[j3+2]-=nz*f;
-        }
-      }
-    }
-    P[i3]=px;P[i3+1]=py;P[i3+2]=pz;
-  }
-  const objs=S.objects,gx=CENTER.x,gy=CENTER.y,gz=CENTER.z,gath=gatherT>0,nA=ATT.length,nB=BLASTS.length;
-  for(let i=0;i<N;i++){
-    const i3=i*3;let px=P[i3],py=P[i3+1],pz=P[i3+2],vx=V[i3],vy=V[i3+1],vz=V[i3+2];
-    if(gath){vx+=(gx-px)*4*dt;vy+=(gy-py)*4*dt;vz+=(gz-pz)*4*dt;const f=1-2.5*dt;vx*=f;vy*=f;vz*=f}
-    for(let a=0;a<nA;a++){
-      const A=ATT[a],ex=A.x-px,ey=A.y-py,ez=A.z-pz,dd=ex*ex+ey*ey+ez*ez;
-      if(dd<.36&&dd>1e-6){const d=Math.sqrt(dd),f=11*dt*(1-d/.6)/d;vx+=ex*f;vy+=ey*f;vz+=ez*f;vx*=.985;vy*=.985;vz*=.985}
-    }
-    for(let b=0;b<nB;b++){
-      const B=BLASTS[b],ex=px-B.ox,ey=py-B.oy,ez=pz-B.oz,dd=ex*ex+ey*ey+ez*ez;
-      if(dd>=B.f*B.f||dd<B.pf*B.pf||dd<1e-8)continue;
-      const d=Math.sqrt(dd),c=(ex*B.nx+ey*B.ny+ez*B.nz)/d;
-      if(c<.7&&d>.06)continue;
-      const f=B.pw*(1-d/B.range)*Math.max(c,.3)/d;
-      vx+=(ex*.5+B.nx*d*.5)*f;vy+=(ey*.5+B.ny*d*.5)*f;vz+=(ez*.5+B.nz*d*.5)*f;
-    }
-    if(px<-ROOM.x+R){px=-ROOM.x+R;if(vx<0)vx=-vx*e}else if(px>ROOM.x-R){px=ROOM.x-R;if(vx>0)vx=-vx*e}
-    if(py<R){py=R;if(vy<0)vy=-vy*e}else if(py>ROOM.y-R){py=ROOM.y-R;if(vy>0)vy=-vy*e}
-    if(pz<-ROOM.z+R){pz=-ROOM.z+R;if(vz<0)vz=-vz*e}else if(pz>ROOM.z-R){pz=ROOM.z-R;if(vz>0)vz=-vz*e}
-    if(objs)for(const o of OBJ){
-      let nx,ny,nz,pen;
-      if(o.t==='sph'){
-        const ex=px-o.c[0],ey=py-o.c[1],ez=pz-o.c[2],dd=ex*ex+ey*ey+ez*ez,rr=o.r+R;
-        if(dd>=rr*rr)continue;const d=Math.sqrt(dd)||1e-6;nx=ex/d;ny=ey/d;nz=ez/d;pen=rr-d;
-      }else{
-        const qx=px-o.c[0],qy=py-o.c[1],qz=pz-o.c[2],hx=o.h[0],hy=o.h[1],hz=o.h[2];
-        if(Math.abs(qx)>hx+R||Math.abs(qy)>hy+R||Math.abs(qz)>hz+R)continue;
-        const cx=Math.max(-hx,Math.min(hx,qx)),cy=Math.max(-hy,Math.min(hy,qy)),cz=Math.max(-hz,Math.min(hz,qz));
-        const ex=qx-cx,ey=qy-cy,ez=qz-cz,dd=ex*ex+ey*ey+ez*ez;
-        if(dd>1e-12){if(dd>=R*R)continue;const d=Math.sqrt(dd);nx=ex/d;ny=ey/d;nz=ez/d;pen=R-d}
-        else{const ax=hx-Math.abs(qx),ay=hy-Math.abs(qy),az=hz-Math.abs(qz);
-          nx=ny=nz=0;if(ax<ay&&ax<az){nx=Math.sign(qx)||1;pen=ax+R}else if(ay<az){ny=Math.sign(qy)||1;pen=ay+R}else{nz=Math.sign(qz)||1;pen=az+R}}
-      }
-      px+=nx*pen;py+=ny*pen;pz+=nz*pen;
-      const vn=vx*nx+vy*ny+vz*nz;if(vn<0){const f=(1+e)*vn;vx-=f*nx;vy-=f*ny;vz-=f*nz}
-    }
-    if(nSeg&&px>BB[0]&&py>BB[1]&&pz>BB[2]&&px<BB[3]&&py<BB[4]&&pz<BB[5]){
-      for(let s=0;s<nSeg;s++){
-        const o=s*13,ax=SEG[o],ay=SEG[o+1],az=SEG[o+2],abx=SEG[o+3]-ax,aby=SEG[o+4]-ay,abz=SEG[o+5]-az;
-        const L2=abx*abx+aby*aby+abz*abz;
-        let t=L2>1e-9?((px-ax)*abx+(py-ay)*aby+(pz-az)*abz)/L2:0;t=t<0?0:t>1?1:t;
-        const cx=ax+abx*t,cy=ay+aby*t,cz=az+abz*t,ex=px-cx,ey=py-cy,ez=pz-cz,dd=ex*ex+ey*ey+ez*ez,rr=SEG[o+12]+R;
-        if(dd>=rr*rr)continue;
-        const d=Math.sqrt(dd);let nx=0,ny=1,nz=0;if(d>1e-6){nx=ex/d;ny=ey/d;nz=ez/d}
-        px=cx+nx*rr;py=cy+ny*rr;pz=cz+nz*rr;
-        const wx=SEG[o+6]+(SEG[o+9]-SEG[o+6])*t,wy=SEG[o+7]+(SEG[o+10]-SEG[o+7])*t,wz=SEG[o+8]+(SEG[o+11]-SEG[o+8])*t;
-        const rx=vx-wx,ry=vy-wy,rz=vz-wz,vn=rx*nx+ry*ny+rz*nz;
-        if(vn<0){const f=1.4*vn;vx-=f*nx;vy-=f*ny;vz-=f*nz;hitE-=vn}
-        const wn=wx*nx+wy*ny+wz*nz;if(wn>0){vx+=nx*wn*.55;vy+=ny*wn*.55;vz+=nz*wn*.55}
-        const tx=wx-vx,ty=wy-vy,tz=wz-vz,tn=tx*nx+ty*ny+tz*nz;
-        vx+=(tx-tn*nx)*.25;vy+=(ty-tn*ny)*.25;vz+=(tz-tn*nz)*.25;
-      }
-    }
-    P[i3]=px;P[i3+1]=py;P[i3+2]=pz;V[i3]=vx;V[i3+1]=vy;V[i3+2]=vz;
-  }
-  if(gatherT>0)gatherT-=dt;
-}
-function explode(){
-  let cx=0,cy=0,cz=0;for(let i=0;i<N;i++){cx+=P[i*3];cy+=P[i*3+1];cz+=P[i*3+2]}cx/=N;cy/=N;cz/=N;
-  for(let i=0;i<N;i++){const i3=i*3,ex=P[i3]-cx,ey=P[i3+1]-cy,ez=P[i3+2]-cz,d=Math.hypot(ex,ey,ez)||1,f=(3+Math.random()*4)/d;
-    V[i3]+=ex*f;V[i3+1]+=ey*f;V[i3+2]+=ez*f}
-  thump(1);
-}
-const RINGS=[],ringG=new THREE.TorusGeometry(1,.06,8,48);
-function blast(H){
-  const o=H.pc,n=H.pn,B={ox:o.x,oy:o.y,oz:o.z,nx:n.x,ny:n.y,nz:n.z,t:0,f:0,pf:0,range:.9,pw:3.2};
-  BLASTS.push(B);
-  for(let k=0;k<2;k++){
-    let r=RINGS.find(r=>!r.b);
-    if(!r){r={m:new THREE.Mesh(ringG,new THREE.MeshBasicMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide}))};partGroup.add(r.m);RINGS.push(r)}
-    r.b=B;r.delay=k*.07;r.m.material.color.setHex(H.col||0x19c9ff);r.m.quaternion.setFromUnitVectors(ZAX,n);r.m.visible=false;
-  }
-  thump(.35);
-}
-const SPEED=5;
-function updateBlasts(dt){
-  for(let b=BLASTS.length-1;b>=0;b--){const B=BLASTS[b];B.pf=B.f;B.t+=dt;B.f=B.t*SPEED;if(B.pf>B.range)BLASTS.splice(b,1)}
-  for(const r of RINGS){
-    if(!r.b)continue;const B=r.b,f=(B.t-r.delay)*SPEED;
-    if(f>B.range){r.b=null;r.m.visible=false;continue}
-    if(f<=0){r.m.visible=false;continue}
-    r.m.position.set(B.ox+B.nx*f,B.oy+B.ny*f,B.oz+B.nz*f);
-    r.m.scale.setScalar(.015+f*.22);r.m.material.opacity=.85*(1-f/B.range)*(1-r.delay*3);r.m.visible=true;
-  }
-}
 
 /* ===================== POP SHOP ===================== */
 const popGroup=new THREE.Group();popGroup.visible=false;scene.add(popGroup);
@@ -584,7 +348,9 @@ const SAND_COLS=[{n:'Golden',h:0xe2c08a},{n:'White',h:0xf3ead8},{n:'Pink',h:0xef
 const SB={col:0};
 try{Object.assign(SB,JSON.parse(localStorage.getItem('satisfactory')||'{}').SB||{})}catch(e){}
 const BASE=.18;                       /* floor sand surface height (you can dig down to the real floor) */
-const STX=0,STZ=-.85,STW=1.0,STD=.5,STOP=.9,SBOT=.75; /* sand table: inner size, sand top and box bottom */
+/* sand table: wooden table top with a recessed tray of real sand grains */
+const STX=0,STZ=-.6,TTW=.9,TTD=.5,TT=.9,TRW=.26,TRD=.2,TRB=.84,TRR=.915,STOP=TT;
+const TRX0=STX-TRW/2,TRX1=STX+TRW/2,TRZ0=STZ-TRD/2,TRZ1=STZ+TRD/2;
 
 /* --- textures: fine grain speckle + grain bumps --- */
 function sandTextures(){
@@ -655,16 +421,18 @@ palm(-3.2,-4.5,5.2,.25,.4);palm(4.2,-5.5,6,.3,2.4);palm(-5.5,1.5,4.6,.2,1.2);pal
   const bc=document.createElement('canvas');bc.width=256;bc.height=64;const bx=bc.getContext('2d');['#ff4d6a','#ffffff','#3dc8ff','#ffffff','#ffd23a','#ffffff'].forEach((c,i)=>{bx.fillStyle=c;bx.fillRect(i*43,0,43,64)});
   const ball=new THREE.Mesh(new THREE.SphereGeometry(.18,24,16),new THREE.MeshStandardMaterial({map:new THREE.CanvasTexture(bc),roughness:.5}));ball.position.set(1.9,BASE+.17,-1.2);sandGroup.add(ball);
 }
-/* sand table: a wooden sandbox on legs */
+/* the sand table */
 {
   const wood=new THREE.MeshStandardMaterial({color:0xb98551,roughness:.7}),dark=new THREE.MeshStandardMaterial({color:0x8f6238,roughness:.75});
-  const T=.035,Hh=STOP+.03-SBOT+.02;
-  const side=(w,d,x,z)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,Hh,d),wood);m.position.set(x,SBOT-.02+Hh/2,z);sandGroup.add(m)};
-  side(STW+T*2,T,STX,STZ-STD/2-T/2);side(STW+T*2,T,STX,STZ+STD/2+T/2);side(T,STD,STX-STW/2-T/2,STZ);side(T,STD,STX+STW/2+T/2,STZ);
-  const bot=new THREE.Mesh(new THREE.BoxGeometry(STW+T*2,.02,STD+T*2),dark);bot.position.set(STX,SBOT-.01,STZ);sandGroup.add(bot);
-  for(const sx of[-1,1])for(const sz of[-1,1]){const l=new THREE.Mesh(new THREE.BoxGeometry(.06,SBOT-.02,.06),dark);l.position.set(STX+sx*(STW/2-.02),(SBOT-.02)/2,STZ+sz*(STD/2-.02));sandGroup.add(l)}
+  const box=(w,h,d,x,y,z,m)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m||wood);b.position.set(x,y,z);sandGroup.add(b)};
+  const W=.01,L=STX-TTW/2,Rr=STX+TTW/2,F=STZ+TTD/2,Bk=STZ-TTD/2,ty=TT-.02;
+  box(TRX0-W-L,.04,TTD,(L+TRX0-W)/2,ty,STZ);box(Rr-TRX1-W,.04,TTD,(Rr+TRX1+W)/2,ty,STZ);
+  box(TRW+2*W,.04,F-TRZ1-W,STX,ty,(F+TRZ1+W)/2);box(TRW+2*W,.04,TRZ0-W-Bk,STX,ty,(Bk+TRZ0-W)/2);
+  const wy=(TRR+TRB-.012)/2,wh=TRR-TRB+.012;
+  box(TRW+2*W,wh,W,STX,wy,TRZ0-W/2,dark);box(TRW+2*W,wh,W,STX,wy,TRZ1+W/2,dark);box(W,wh,TRD,TRX0-W/2,wy,STZ,dark);box(W,wh,TRD,TRX1+W/2,wy,STZ,dark);
+  box(TRW,.012,TRD,STX,TRB-.006,STZ,dark);
+  for(const sx of[-1,1])for(const sz of[-1,1])box(.05,TT-.04,.05,STX+sx*(TTW/2-.04),(TT-.04)/2,STZ+sz*(TTD/2-.04),dark);
 }
-
 /* --- heightfields: the sand itself --- */
 function makeField(cx,cz,w,d,cell,floorY,base){
   const nx=Math.round(w/cell)+1,nz=Math.round(d/cell)+1,n=nx*nz;
@@ -682,16 +450,15 @@ function makeField(cx,cz,w,d,cell,floorY,base){
   return f;
 }
 const FLOOR=makeField(0,-.25,2.4,2.4,.016,.012,BASE);
-const TABLE=makeField(STX,STZ,STW,STD,.008,SBOT,STOP);
-const FIELDS=[FLOOR,TABLE];
+const FIELDS=[FLOOR];
 function inField(f,x,z){return x>=f.x0&&x<=f.x1&&z>=f.z0&&z<=f.z1}
 /* the field that catches something at (x,y,z): the table if you're over it and above its bottom */
-function fieldAt(x,y,z){if(inField(TABLE,x,z)&&y>SBOT-.03)return TABLE;if(inField(FLOOR,x,z))return FLOOR;return null}
+function fieldAt(x,y,z){if(Math.abs(x-STX)<TTW/2+.02&&Math.abs(z-STZ)<TTD/2+.02&&y>TT-.25)return null;return inField(FLOOR,x,z)?FLOOR:null}
 function hAt(f,x,z){
   const fx=Math.min(f.nx-1.001,Math.max(0,(x-f.x0)/f.cell)),fz=Math.min(f.nz-1.001,Math.max(0,(z-f.z0)/f.cell)),i=fx|0,k=fz|0,u=fx-i,v=fz-k,a=k*f.nx+i,h=f.h;
   return h[a]*(1-u)*(1-v)+h[a+1]*u*(1-v)+h[a+f.nx]*(1-u)*v+h[a+f.nx+1]*u*v;
 }
-function groundAt(x,z){if(inField(TABLE,x,z))return hAt(TABLE,x,z);if(inField(FLOOR,x,z))return hAt(FLOOR,x,z);return BASE-.04}
+function groundAt(x,z){if(Math.abs(x-STX)<TTW/2&&Math.abs(z-STZ)<TTD/2)return tableH(x,z);if(inField(FLOOR,x,z))return hAt(FLOOR,x,z);return BASE-.04}
 function touch(f,i,k){if(i<f.ax0)f.ax0=i;if(i>f.ax1)f.ax1=i;if(k<f.az0)f.az0=k;if(k>f.az1)f.az1=k;f.dirty=true;if(k<f.d0)f.d0=k;if(k>f.d1)f.d1=k}
 /* sand flows downhill when it's steeper than it can hold; packed sand holds almost vertical walls */
 function slump(f){
@@ -733,7 +500,6 @@ function resetSand(){
     const ph=(x*.8+z*.6)*Math.PI*2/.085+Math.sin(x*3.1+z*1.7)*2;
     const edge=Math.min(1,Math.min(i,k,f.nx-1-i,f.nz-1-k)/14);f.h[a]=BASE+edge*(.0035*Math.sin(ph)+.012*Math.sin(x*1.9+1)*Math.cos(z*1.4)+.004*Math.sin(x*7.3+z*5.1));f.pk[a]=0}
   for(let s=0;s<7;s++){const fx=-1.05+s*.32,fz=.75-s*.16+(s%2?.07:-.07);foot(f,fx,fz,Math.atan2(-.16,.32)+(s%2?-.1:.1),s%2)}
-  const t=TABLE;for(let k=0;k<t.nz;k++)for(let i=0;i<t.nx;i++){const x=t.x0+i*t.cell,z=t.z0+k*t.cell,a=k*t.nx+i;t.h[a]=STOP-.006+.0015*Math.sin((x*.5+z)*70)+.002*Math.sin(x*9+z*4);t.pk[a]=0}
   FIELDS.forEach(f=>{f.ax0=f.nx;f.ax1=-1;f.az0=f.nz;f.az1=-1;refreshField(f,true)});
 }
 function foot(f,cx,cz,ang,right){
@@ -788,90 +554,205 @@ function stampTower(f,cx,cz,H,R){
       const a=k*f.nx+i;if(top>f.h[a]){f.h[a]=top;f.pk[a]=1;touch(f,i,k)}}}
 }
 
-/* --- grains: real falling sand that rests in your palm and slips between your fingers --- */
-const GMAX=3500,GR=.0026,GV=2.4e-7;
-const gP=new Float32Array(GMAX*3),gVel=new Float32Array(GMAX*3),gO=new Float32Array(GMAX*3),gHeld=new Int8Array(GMAX),gTone=new Float32Array(GMAX);
-let gN=0;
-const grainM=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,0),new THREE.MeshStandardMaterial({roughness:.85}),GMAX);
-grainM.frustumCulled=false;grainM.count=0;grainM.instanceMatrix.setUsage(THREE.DynamicDrawUsage);sandGroup.add(grainM);
-grainM.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(GMAX*3),3);grainM.instanceColor.setUsage(THREE.DynamicDrawUsage);
-for(let i=0;i<GMAX;i++)gTone[i]=.8+Math.random()*.35;
-function grainCols(){}
-function spawnGrain(x,y,z,vx,vy,vz,held){
-  if(gN>=GMAX)return false;const o=gN*3;gP[o]=x;gP[o+1]=y;gP[o+2]=z;gVel[o]=vx;gVel[o+1]=vy;gVel[o+2]=vz;gHeld[gN]=held||0;
+/* --- grains: every grain on the sand table is a real particle (floor scoops become grains too) --- */
+const GR=.0015;                                   /* 3 mm grains */
+const GV=1.8e-7,GVT=(4/3*Math.PI*GR*GR*GR)/.6;    /* sand volume a floor grain / a table grain stands for */
+const PCOUNTS=[20000,40000,80000,120000],EXTRA=5000;
+if(SB.pc==null)SB.pc=0;
+let PMAX=0,gN=0,gM,gPu,gSup,gP,gPp,gLk,gSl,gKd,gHd,gO,gTone,gCol,gCell,gIdx,gCi,grainGeo=null,grainPts=null,colT=0,patN=0;
+const PAT=new Float32Array(240);
+const grainMat=new THREE.ShaderMaterial({uniforms:{uSize:{value:GR*2.25},uH:{value:500}},
+  vertexShader:`attribute vec3 gcol;uniform float uSize;uniform float uH;varying vec3 vC;
+    void main(){vec4 mv=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*mv;gl_PointSize=max(1.5,uSize*projectionMatrix[1][1]*uH/max(-mv.z,.02));vC=gcol;}`,
+  fragmentShader:`varying vec3 vC;void main(){vec2 p=gl_PointCoord*2.-1.;float d=dot(p,p);if(d>1.)discard;vec3 n=vec3(p.x,-p.y,sqrt(1.-d));
+    float l=.5+.6*max(dot(n,normalize(vec3(-.45,.7,.5))),0.);gl_FragColor=vec4(vC*l,1.);}`});
+const GTS=1<<18,gCnt=new Int32Array(GTS+1);
+const gh=(x,y,z)=>(Math.imul(x,92837111)^Math.imul(y,689287499)^Math.imul(z,283923481))&(GTS-1);
+function allocGrains(){
+  PMAX=PCOUNTS[SB.pc]+EXTRA;
+  gP=new Float32Array(PMAX*3);gPp=new Float32Array(PMAX*3);gO=new Float32Array(PMAX*3);gCol=new Float32Array(PMAX*3);gCi=new Int32Array(PMAX*3);
+  gLk=new Uint8Array(PMAX);gSl=new Uint8Array(PMAX);gKd=new Uint8Array(PMAX);gHd=new Int8Array(PMAX);gTone=new Float32Array(PMAX);gM=new Float32Array(PMAX);gPu=new Uint8Array(PMAX);gSup=new Uint8Array(PMAX);gCell=new Int32Array(PMAX);gIdx=new Int32Array(PMAX);
+  for(let i=0;i<PMAX;i++)gTone[i]=.78+Math.random()*.4;
+  if(grainPts){sandGroup.remove(grainPts);grainGeo.dispose()}
+  grainGeo=new THREE.BufferGeometry();
+  grainGeo.setAttribute('position',new THREE.BufferAttribute(gP,3).setUsage(THREE.DynamicDrawUsage));
+  grainGeo.setAttribute('gcol',new THREE.BufferAttribute(gCol,3).setUsage(THREE.DynamicDrawUsage));
+  grainPts=new THREE.Points(grainGeo,grainMat);grainPts.frustumCulled=false;sandGroup.add(grainPts);
+}
+/* fill the tray with neatly settled grains, all asleep */
+function fillTray(){
+  allocGrains();const want=PCOUNTS[SB.pc],s=GR*2.01,dz=s,dy=s*.7072;let n=0;
+  for(let L=0;n<want&&L<60;L++){const y=TRB+GR+L*dy;
+    for(let kz=0;n<want;kz++){const z=TRZ0+GR+kz*dz+(L%2)*s*.5;if(z>TRZ1-GR)break;
+      for(let kx=0;n<want;kx++){const x=TRX0+GR+kx*s+(L%2)*s*.5;if(x>TRX1-GR)break;
+        const o=n*3;gP[o]=x+(Math.random()-.5)*GR*.08;gP[o+1]=y;gP[o+2]=z+(Math.random()-.5)*GR*.08;n++}}}
+  gN=n;gPp.set(gP.subarray(0,n*3));gSl.fill(255,0,n);gM.fill(0);gPu.fill(0);gLk.fill(0);gKd.fill(0);gHd.fill(0);colT=0;
+}
+function spawnGrain(x,y,z,vx,vy,vz,held,kind){
+  if(gN>=PMAX)return false;const o=gN*3,s=1/72;
+  gP[o]=x;gP[o+1]=y;gP[o+2]=z;gPp[o]=x-vx*s;gPp[o+1]=y-vy*s;gPp[o+2]=z-vz*s;
+  gLk[gN]=0;gSl[gN]=0;gM[gN]=GR;gPu[gN]=0;gKd[gN]=kind==null?1:kind;gHd[gN]=held||0;
   if(held){gO[o]=(Math.random()-.5)*.016;gO[o+1]=Math.random()*.012;gO[o+2]=(Math.random()-.5)*.016}
   gN++;return true;
 }
-function killGrain(i){gN--;if(i!==gN){const a=i*3,b=gN*3;gP[a]=gP[b];gP[a+1]=gP[b+1];gP[a+2]=gP[b+2];gVel[a]=gVel[b];gVel[a+1]=gVel[b+1];gVel[a+2]=gVel[b+2];gO[a]=gO[b];gO[a+1]=gO[b+1];gO[a+2]=gO[b+2];gHeld[i]=gHeld[gN];const t=gTone[i];gTone[i]=gTone[gN];gTone[gN]=t}}
-/* hand bones as capsules for the grains (with the velocity of the bone) */
-const GS=new Float32Array(200*13);let nGS=0;const GB=[0,0,0,0,0,0];
-function addGS(ax,ay,az,bx,by,bz,vax,vay,vaz,vbx,vby,vbz,r){
-  if(nGS>=200)return;const o=nGS*13;GS[o]=ax;GS[o+1]=ay;GS[o+2]=az;GS[o+3]=bx;GS[o+4]=by;GS[o+5]=bz;GS[o+6]=vax;GS[o+7]=vay;GS[o+8]=vaz;GS[o+9]=vbx;GS[o+10]=vby;GS[o+11]=vbz;GS[o+12]=r;
-  const e=r+GR;GB[0]=Math.min(GB[0],ax-e,bx-e);GB[1]=Math.min(GB[1],ay-e,by-e);GB[2]=Math.min(GB[2],az-e,bz-e);GB[3]=Math.max(GB[3],ax+e,bx+e);GB[4]=Math.max(GB[4],ay+e,by+e);GB[5]=Math.max(GB[5],az+e,bz+e);nGS++;
+function killGrain(i){gN--;if(i===gN)return;const a=i*3,b=gN*3;
+  for(let k=0;k<3;k++){gP[a+k]=gP[b+k];gPp[a+k]=gPp[b+k];gO[a+k]=gO[b+k];if(gF)gF[a+k]=gF[b+k]}
+  gLk[i]=gLk[gN];gSl[i]=gSl[gN];gM[i]=gM[gN];gPu[i]=gPu[gN];gSup[i]=gSup[gN];gKd[i]=gKd[gN];gHd[i]=gHd[gN];const t=gTone[i];gTone[i]=gTone[gN];gTone[gN]=t}
+const inTray=(x,z)=>x>TRX0&&x<TRX1&&z>TRZ0&&z<TRZ1;
+const onTable=(x,z)=>Math.abs(x-STX)<TTW/2&&Math.abs(z-STZ)<TTD/2;
+/* coarse height of the table surface (sand or wood) for resting tools and the bucket */
+const TGC=.01,TGX=Math.ceil(TTW/TGC),TGZ=Math.ceil(TTD/TGC),TG=new Float32Array(TGX*TGZ);
+function buildTG(){
+  for(let k=0;k<TGZ;k++)for(let i=0;i<TGX;i++){const x=STX-TTW/2+(i+.5)*TGC,z=STZ-TTD/2+(k+.5)*TGC;TG[k*TGX+i]=inTray(x,z)?TRB:TT}
+  for(let j=0;j<gN;j++){if(gKd[j]||(gSl[j]!==255&&!gLk[j]))continue;const o=j*3,i=((gP[o]-STX+TTW/2)/TGC)|0,k=((gP[o+2]-STZ+TTD/2)/TGC)|0;if(i<0||k<0||i>=TGX||k>=TGZ)continue;const y=gP[o+1]+GR;if(y>TG[k*TGX+i])TG[k*TGX+i]=y}
 }
-const GTS=8192,gCnt=new Int32Array(GTS+1),gIdx=new Int32Array(GMAX),gCell=new Int32Array(GMAX),gCi=new Int32Array(GMAX*3);
-const gh=(x,y,z)=>(Math.imul(x,92837111)^Math.imul(y,689287499)^Math.imul(z,283923481))&(GTS-1);
+function tableH(x,z){const i=Math.min(TGX-1,Math.max(0,((x-STX+TTW/2)/TGC)|0)),k=Math.min(TGZ-1,Math.max(0,((z-STZ+TTD/2)/TGC)|0));return TG[k*TGX+i]}
+/* hand bones (and tool bits) as capsules for the grains; each added twice, now and half a frame ago, so fast hands don't skip grains */
+const GS=new Float32Array(420*13);let nGS=0;const GB=[0,0,0,0,0,0];
+function addGS1(ax,ay,az,bx,by,bz,vax,vay,vaz,vbx,vby,vbz,r){
+  if(nGS>=420)return;const o=nGS*13;GS[o]=ax;GS[o+1]=ay;GS[o+2]=az;GS[o+3]=bx;GS[o+4]=by;GS[o+5]=bz;GS[o+6]=vax;GS[o+7]=vay;GS[o+8]=vaz;GS[o+9]=vbx;GS[o+10]=vby;GS[o+11]=vbz;GS[o+12]=r;
+  const e=r+GR*2;GB[0]=Math.min(GB[0],ax-e,bx-e);GB[1]=Math.min(GB[1],ay-e,by-e);GB[2]=Math.min(GB[2],az-e,bz-e);GB[3]=Math.max(GB[3],ax+e,bx+e);GB[4]=Math.max(GB[4],ay+e,by+e);GB[5]=Math.max(GB[5],az+e,bz+e);nGS++;
+}
+let gdt=1/72;
+function addGS(ax,ay,az,bx,by,bz,vax,vay,vaz,vbx,vby,vbz,r){
+  addGS1(ax,ay,az,bx,by,bz,vax,vay,vaz,vbx,vby,vbz,r);const h=gdt*.5;
+  addGS1(ax-vax*h,ay-vay*h,az-vaz*h,bx-vbx*h,by-vby*h,bz-vbz*h,vax,vay,vaz,vbx,vby,vbz,r);
+}
 let depositN=0;
-const blades=[];/* tool surfaces grains can rest on: {m:Matrix4 inverse, M:Matrix4, hx,hy,hz, v} */
-const bInv=new THREE.Matrix4(),bv=new THREE.Vector3();
-function stepGrains(dt){
-  const P=gP,Vv=gVel;
-  /* held pinches */
-  for(let i=0;i<gN;i++){const hId=gHeld[i];if(!hId)continue;const H=hands[hId-1],o=i*3;
-    if(!H.ok||!H.sandPinch){gHeld[i]=0;continue}
-    const t=H.pinchP;P[o]=t.x+gO[o];P[o+1]=t.y+gO[o+1]-.004;P[o+2]=t.z+gO[o+2];Vv[o]=H.pv.x;Vv[o+1]=H.pv.y;Vv[o+2]=H.pv.z}
-  for(let i=0;i<gN;i++){if(gHeld[i])continue;const o=i*3;Vv[o+1]-=9.8*dt;const d=1-.3*dt;Vv[o]*=d;Vv[o+1]*=d;Vv[o+2]*=d;P[o]+=Vv[o]*dt;P[o+1]+=Vv[o+1]*dt;P[o+2]+=Vv[o+2]*dt}
-  /* grains push each other apart so they heap up in your hand */
-  const cs=GR*2,inv=1/cs;gCnt.fill(0);
-  for(let i=0;i<gN;i++){const x=Math.floor(P[i*3]*inv),y=Math.floor(P[i*3+1]*inv),z=Math.floor(P[i*3+2]*inv);gCi[i*3]=x;gCi[i*3+1]=y;gCi[i*3+2]=z;const hh=gh(x,y,z);gCell[i]=hh;gCnt[hh]++}
-  for(let k=1;k<=GTS;k++)gCnt[k]+=gCnt[k-1];for(let i=0;i<gN;i++)gIdx[--gCnt[gCell[i]]]=i;
-  const d2=GR*2,dd2=d2*d2;
-  for(let i=0;i<gN;i++){const i3=i*3,ix=gCi[i3],iy=gCi[i3+1],iz=gCi[i3+2];
-    for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++)for(let dz=-1;dz<=1;dz++){const hh=gh(ix+dx,iy+dy,iz+dz),e=gCnt[hh+1];
-      for(let q=gCnt[hh];q<e;q++){const j=gIdx[q];if(j<=i)continue;const j3=j*3,ex=P[j3]-P[i3],ey=P[j3+1]-P[i3+1],ez=P[j3+2]-P[i3+2],dd=ex*ex+ey*ey+ez*ez;
-        if(dd>=dd2||dd<1e-14)continue;const d=Math.sqrt(dd),ov=(d2-d)*.5/d,hi=gHeld[i],hj=gHeld[j];
-        const fi=hi?0:hj?2:1,fj=hj?0:hi?2:1;
-        P[i3]-=ex*ov*fi;P[i3+1]-=ey*ov*fi;P[i3+2]-=ez*ov*fi;P[j3]+=ex*ov*fj;P[j3+1]+=ey*ov*fj;P[j3+2]+=ez*ov*fj;
-        const rv=((Vv[j3]-Vv[i3])*ex+(Vv[j3+1]-Vv[i3+1])*ey+(Vv[j3+2]-Vv[i3+2])*ez)/d;
-        if(rv<0){const jm=-rv*.5/d;Vv[i3]-=ex*jm;Vv[i3+1]-=ey*jm;Vv[i3+2]-=ez*jm;Vv[j3]+=ex*jm;Vv[j3+1]+=ey*jm;Vv[j3+2]+=ez*jm}
-        /* a little friction between grains so heaps hold together */
-        const tx=(Vv[i3]+Vv[j3])*.5,ty=(Vv[i3+1]+Vv[j3+1])*.5,tz=(Vv[i3+2]+Vv[j3+2])*.5;
-        Vv[i3]+=(tx-Vv[i3])*.08;Vv[i3+1]+=(ty-Vv[i3+1])*.08;Vv[i3+2]+=(tz-Vv[i3+2])*.08;Vv[j3]+=(tx-Vv[j3])*.08;Vv[j3+1]+=(ty-Vv[j3+1])*.08;Vv[j3+2]+=(tz-Vv[j3+2])*.08}}}
-  /* hands, tools, then the sand surface */
-  for(let i=gN-1;i>=0;i--){
-    const o=i*3;let px=P[o],py=P[o+1],pz=P[o+2],vx=Vv[o],vy=Vv[o+1],vz=Vv[o+2];
-    if(!gHeld[i]&&nGS&&px>GB[0]&&py>GB[1]&&pz>GB[2]&&px<GB[3]&&py<GB[4]&&pz<GB[5]){
+const blades=[];
+const bc=new THREE.Vector3(),bv=new THREE.Vector3(),bInv=new THREE.Matrix4(),bLoc=new THREE.Vector3(),bPrev=new THREE.Vector3();
+/* lock (pack) grains around a point: they stop moving and hold steep shapes until a hand or tool pushes them hard */
+function lockAround(x,y,z,R){
+  const cs=GR*2,inv=1/cs,n=Math.ceil(R/cs),cx=Math.floor(x*inv),cy=Math.floor(y*inv),cz=Math.floor(z*inv),R2=R*R;
+  for(let a=-n;a<=n;a++)for(let b=-n;b<=n;b++)for(let c=-n;c<=n;c++){const hh=gh(cx+a,cy+b,cz+c),e=gCnt[hh+1];
+    for(let q=gCnt[hh];q<e;q++){const j=gIdx[q];if(j>=gN||gKd[j])continue;const o=j*3,dx=gP[o]-x,dy=gP[o+1]-y,dz=gP[o+2]-z;
+      if(dx*dx+dy*dy+dz*dz<R2&&!gLk[j]){gLk[j]=1;gSl[j]=255;gPp[o]=gP[o];gPp[o+1]=gP[o+1];gPp[o+2]=gP[o+2]}}}
+}
+let gF=null;
+/* three small steps per frame keep stacked grains steady */
+function stepGrains(dt){const S=3;if(!gF||gF.length<PMAX*3)gF=new Float32Array(PMAX*3);gF.set(gP.subarray(0,gN*3));gSup.fill(0,0,gN);for(let k=0;k<S;k++)stepGrainsSub(dt/S,k===S-1,dt)}
+function stepGrainsSub(dt,last,fdt){
+  gdt=fdt;const P=gP,Pp=gPp,g=9.8*dt*dt,maxD=6*dt;
+  /* pinched floor grains follow your fingers */
+  for(let i=0;i<gN;i++){const hId=gHd[i];if(!hId)continue;const H=hands[hId-1],o=i*3;
+    if(!H.ok||!H.sandPinch){gHd[i]=0;continue}
+    const t=H.pinchP;Pp[o]=P[o];Pp[o+1]=P[o+1];Pp[o+2]=P[o+2];P[o]=t.x+gO[o];P[o+1]=t.y+gO[o+1]-.004;P[o+2]=t.z+gO[o+2]}
+  /* move awake grains (position-based: velocity = how far they moved last frame) */
+  for(let i=0;i<gN;i++){const o=i*3;
+    if(gSl[i]===255||gLk[i]||gHd[i]){if(!gHd[i]){Pp[o]=P[o];Pp[o+1]=P[o+1];Pp[o+2]=P[o+2]}continue}
+    let vx=(P[o]-Pp[o])*.996,vy=(P[o+1]-Pp[o+1])*.996,vz=(P[o+2]-Pp[o+2])*.996;
+    /* near the pile a grain moves at most about one grain per step, so it can't tunnel through it */
+    vy-=g;
+    if(onTable(P[o],P[o+2])){const sf=tableH(P[o],P[o+2]);
+      if(P[o+1]<sf+GR*3){const l=vx*vx+vy*vy+vz*vz,mx=GR*1.6;if(l>mx*mx){const f=mx/Math.sqrt(l);vx*=f;vy*=f;vz*=f}}}
+    {const sp=vx*vx+vy*vy+vz*vz;if(sp>maxD*maxD){const f=maxD/Math.sqrt(sp);vx*=f;vy*=f;vz*=f}}
+    Pp[o]=P[o];Pp[o+1]=P[o+1];Pp[o+2]=P[o+2];P[o]+=vx;P[o+1]+=vy;P[o+2]+=vz}
+  /* hands and tools push grains first; grain contacts then settle what they pushed */
+  const bk=BUCKET;bInv.copy(bk.g.matrixWorld).invert();bc.set(0,.055,0).applyMatrix4(bk.g.matrixWorld);
+  patN=0;const anyBlade=blades.length>0;
+  for(let i=0;i<gN;i++){
+    const o=i*3;let px=P[o],py=P[o+1],pz=P[o+2];
+    const nearHand=nGS>0&&px>GB[0]&&py>GB[1]&&pz>GB[2]&&px<GB[3]&&py<GB[4]&&pz<GB[5];
+    const qx0=px-bc.x,qy0=py-bc.y,qz0=pz-bc.z,nearB=qx0*qx0+qy0*qy0+qz0*qz0<.0196;
+    if(!nearHand&&!nearB&&!anyBlade){if(gPu[i])gPu[i]--;continue}
+    const ppx=Pp[o],ppy=Pp[o+1],ppz=Pp[o+2],hd=gHd[i];let moved=false;
+    if(!hd&&nearHand){
       for(let s=0;s<nGS;s++){const q=s*13,ax=GS[q],ay=GS[q+1],az=GS[q+2],abx=GS[q+3]-ax,aby=GS[q+4]-ay,abz=GS[q+5]-az,L2=abx*abx+aby*aby+abz*abz;
         let t=L2>1e-9?((px-ax)*abx+(py-ay)*aby+(pz-az)*abz)/L2:0;t=t<0?0:t>1?1:t;
         const cx=ax+abx*t,cy=ay+aby*t,cz=az+abz*t,ex=px-cx,ey=py-cy,ez=pz-cz,dd=ex*ex+ey*ey+ez*ez,rr=GS[q+12]+GR;if(dd>=rr*rr)continue;
-        const d=Math.sqrt(dd);let nx=0,ny=1,nz=0;if(d>1e-6){nx=ex/d;ny=ey/d;nz=ez/d}
+        const d=Math.sqrt(dd),pen=rr-d;
+        if(gLk[i]){if(pen<GR*.6)continue;gLk[i]=0}/* packed sand holds against a light touch */
+        let nx=0,ny=1,nz=0;if(d>1e-7){nx=ex/d;ny=ey/d;nz=ez/d}
         px=cx+nx*rr;py=cy+ny*rr;pz=cz+nz*rr;
-        const wx=GS[q+6]+(GS[q+9]-GS[q+6])*t,wy=GS[q+7]+(GS[q+10]-GS[q+7])*t,wz=GS[q+8]+(GS[q+11]-GS[q+8])*t;
-        let rx=vx-wx,ry=vy-wy,rz=vz-wz;const vn=rx*nx+ry*ny+rz*nz;if(vn<0){rx-=vn*nx*1.05;ry-=vn*ny*1.05;rz-=vn*nz*1.05}
-        /* skin friction: grains ride along with your hand */
-        rx*=.55;ry*=.55;rz*=.55;vx=wx+rx;vy=wy+ry;vz=wz+rz}
+        const wx=(GS[q+6]+(GS[q+9]-GS[q+6])*t)*dt,wy=(GS[q+7]+(GS[q+10]-GS[q+7])*t)*dt,wz=(GS[q+8]+(GS[q+11]-GS[q+8])*t)*dt;
+        /* skin friction: grains move along with your skin */
+        let rx=(px-ppx)-wx,ry=(py-ppy)-wy,rz=(pz-ppz)-wz;const rn=rx*nx+ry*ny+rz*nz;rx-=rn*nx;ry-=rn*ny;rz-=rn*nz;
+        px-=rx*.7;py-=ry*.7;pz-=rz*.7;moved=true;if(ny>.3)gSup[i]=1;
+        /* patting down packs the sand under your hand */
+        if(wy<-.15*dt&&patN<60){PAT[patN*4]=px;PAT[patN*4+1]=py-GR*2;PAT[patN*4+2]=pz;patN++}
+      }
     }
     for(const B of blades){
       bv.set(px,py,pz).applyMatrix4(B.inv);
       if(Math.abs(bv.x)<B.hx+GR&&Math.abs(bv.z)<B.hz+GR&&Math.abs(bv.y)<B.hy+GR){
-        const pen=B.hy+GR-Math.abs(bv.y);bv.y+=bv.y>=0?pen:-pen;bv.applyMatrix4(B.M);px=bv.x;py=bv.y;pz=bv.z;
-        vx+=(B.v.x-vx)*.5;vy+=(B.v.y-vy)*.5;vz+=(B.v.z-vz)*.5}
+        if(gLk[i])gLk[i]=0;bPrev.set(ppx,ppy,ppz).applyMatrix4(B.inv);
+        const side=bPrev.y>=0?1:-1;bv.y=side*(B.hy+GR);bv.applyMatrix4(B.M);
+        px=bv.x;py=bv.y;pz=bv.z;
+        px+=(B.v.x*dt-(px-ppx))*.5;py+=(B.v.y*dt-(py-ppy))*.5;pz+=(B.v.z*dt-(pz-ppz))*.5;moved=true}
     }
-    /* bucket catches grains poured into it */
-    if(BUCKET.up>.6){const bx=px-BUCKET.top.x,bz=pz-BUCKET.top.z;if(bx*bx+bz*bz<.065*.065&&py<BUCKET.top.y&&py>BUCKET.top.y-.11&&BUCKET.fill<BUCKET.cap){BUCKET.fill+=GV;killGrain(i);continue}}
-    const f=fieldAt(px,py,pz);
-    if(f){const hs=hAt(f,px,pz);if(py-GR<=hs&&!gHeld[i]){addVol(f,px,pz,GV);depositN++;killGrain(i);continue}}
-    else if(py<-.5||Math.abs(px)>4||Math.abs(pz)>4){killGrain(i);continue}
-    else if(py<BASE-.04+GR){killGrain(i);continue}
-    P[o]=px;P[o+1]=py;P[o+2]=pz;Vv[o]=vx;Vv[o+1]=vy;Vv[o+2]=vz;
+    /* the bucket is a real container: walls and floor */
+    if(!gLk[i]&&nearB){bLoc.set(px,py,pz).applyMatrix4(bInv);
+      if(bLoc.y>-.006&&bLoc.y<.115&&Math.abs(bLoc.x)<.1&&Math.abs(bLoc.z)<.1){
+        bPrev.set(ppx,ppy,ppz).applyMatrix4(bInv);const R=.065+.015*Math.min(1,Math.max(0,bLoc.y/.11)),r=Math.hypot(bLoc.x,bLoc.z),pr=Math.hypot(bPrev.x,bPrev.z);
+        let hit=false;
+        if(pr<R&&bPrev.y>-.002){/* inside */if(r>R-GR){const f=(R-GR)/r;bLoc.x*=f;bLoc.z*=f;hit=true}if(bLoc.y<.003+GR&&r<R){bLoc.y=.003+GR;hit=true;gSup[i]=1}}
+        else if(r<R+.004+GR&&bLoc.y>0){/* outside wall */const f=(R+.004+GR)/Math.max(r,1e-6);bLoc.x*=f;bLoc.z*=f;hit=true}
+        else if(r<R&&bLoc.y<=0){bLoc.y=-.001-GR;hit=true}/* under the bottom */
+        if(hit){bLoc.applyMatrix4(bk.g.matrixWorld);px=bLoc.x;py=bLoc.y;pz=bLoc.z;const vx=bk.v.x*dt,vy=bk.v.y*dt,vz=bk.v.z*dt;
+          px+=(vx-(px-ppx))*.6;py+=(vy-(py-ppy))*.6;pz+=(vz-(pz-ppz))*.6;moved=true}
+      }}
+    P[o]=px;P[o+1]=py;P[o+2]=pz;
+    if(moved){gSl[i]=0;gPu[i]=3}else if(gPu[i])gPu[i]--;
   }
-  /* draw */
-  const M=grainM.instanceMatrix.array,Cc=grainM.instanceColor.array,rainbow=SB.col===4;sandCol.setHex(SAND_COLS[SB.col].h);
-  for(let i=0;i<gN;i++){const o=i*16,p=i*3;M[o]=M[o+5]=M[o+10]=GR;M[o+1]=M[o+2]=M[o+3]=M[o+4]=M[o+6]=M[o+7]=M[o+8]=M[o+9]=M[o+11]=0;M[o+12]=gP[p];M[o+13]=gP[p+1];M[o+14]=gP[p+2];M[o+15]=1;
-    const t=gTone[i];if(rainbow){rc.setHSL((i*.0137)%1,.8,.62);Cc[p]=rc.r;Cc[p+1]=rc.g;Cc[p+2]=rc.b}else{Cc[p]=sandCol.r*t;Cc[p+1]=sandCol.g*t;Cc[p+2]=sandCol.b*t}}
-  grainM.count=gN;grainM.instanceMatrix.needsUpdate=true;grainM.instanceColor.needsUpdate=true;
+  /* spatial hash of every grain */
+  const cs=GR*2,inv=1/cs;gCnt.fill(0);
+  for(let i=0;i<gN;i++){const x=Math.floor(P[i*3]*inv),y=Math.floor(P[i*3+1]*inv),z=Math.floor(P[i*3+2]*inv);gCi[i*3]=x;gCi[i*3+1]=y;gCi[i*3+2]=z;const hh=gh(x,y,z);gCell[i]=hh;gCnt[hh]++}
+  for(let k=1;k<=GTS;k++)gCnt[k]+=gCnt[k-1];for(let i=0;i<gN;i++)gIdx[--gCnt[gCell[i]]]=i;
+  /* grain against grain, with friction so heaps keep their slope; resting grains act as solid ground */
+  const D=GR*2,DD=D*D,wakeD=GR*.5,ms=.85,mk=.55;
+  for(let i=0;i<gN;i++){
+    if(gSl[i]===255||gLk[i])continue;const i3=i*3,ix=gCi[i3],iy=gCi[i3+1],iz=gCi[i3+2];
+    const mvd=gM[i],hi=gHd[i],pu=gPu[i];
+    for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)for(let c=-1;c<=1;c++){const hh=gh(ix+a,iy+b,iz+c),e=gCnt[hh+1];
+      for(let q=gCnt[hh];q<e;q++){const j=gIdx[q];if(j===i)continue;const jAw=gSl[j]!==255&&!gLk[j];if(jAw&&j<i)continue;
+        const j3=j*3,ex=P[j3]-P[i3],ey=P[j3+1]-P[i3+1],ez=P[j3+2]-P[i3+2],dd=ex*ex+ey*ey+ez*ez;if(dd>=DD||dd<1e-16)continue;
+        const d=Math.sqrt(dd),nx=ex/d,ny=ey/d,nz=ez/d,ov=D-d;
+        let wi=hi?0:1,wj=(jAw&&!gHd[j])?1:0;
+        if(ey<-GR*.5)gSup[i]=1;else if(ey>GR*.5)gSup[j]=1;/* resting on something */
+        if(!wi&&!wj){continue}const w=wi+wj,ci=ov*wi/w,cj=ov*wj/w;
+        P[i3]-=nx*ci;P[i3+1]-=ny*ci;P[i3+2]-=nz*ci;P[j3]+=nx*cj;P[j3+1]+=ny*cj;P[j3+2]+=nz*cj;
+        /* friction: cancel sliding between the two grains */
+        let tx=(P[i3]-Pp[i3])-(P[j3]-Pp[j3]),ty=(P[i3+1]-Pp[i3+1])-(P[j3+1]-Pp[j3+1]),tz=(P[i3+2]-Pp[i3+2])-(P[j3+2]-Pp[j3+2]);
+        const tn=tx*nx+ty*ny+tz*nz;tx-=tn*nx;ty-=tn*ny;tz-=tn*nz;const tl=Math.sqrt(tx*tx+ty*ty+tz*tz);
+        if(tl>1e-9){const k=tl<ms*ov?1:Math.min(1,mk*ov/tl),fi=k*wi/w,fj=k*wj/w;P[i3]-=tx*fi;P[i3+1]-=ty*fi;P[i3+2]-=tz*fi;P[j3]+=tx*fj;P[j3+1]+=ty*fj;P[j3+2]+=tz*fj}
+        /* a moving grain wakes the sleeping grains it bumps */
+        if(!jAw&&!gLk[j]&&(pu&&ov>GR*.25||(mvd>wakeD&&ey>GR*.3||mvd>GR*2&&ey>-GR*.3)&&P[j3+1]>tableH(P[j3],P[j3+2])-GR*7))gSl[j]=0;/* grains resting on a moving grain lose their support; big hits wake everything */
+      }}}
+  /* tray walls, table, floor; then sleep */
+  for(let i=gN-1;i>=0;i--){
+    const o=i*3;let px=P[o],py=P[o+1],pz=P[o+2];const ppx=Pp[o],ppy=Pp[o+1],ppz=Pp[o+2],hd=gHd[i];
+    /* tray, table top, floor */
+    if(py<TRR+.003&&(inTray(ppx,ppz)||inTray(px,pz))){
+      if(inTray(ppx,ppz)){if(px<TRX0+GR)px=TRX0+GR;else if(px>TRX1-GR)px=TRX1-GR;if(pz<TRZ0+GR)pz=TRZ0+GR;else if(pz>TRZ1-GR)pz=TRZ1-GR;
+        if(py<TRB+GR){py=TRB+GR;px-=(px-ppx)*.6;pz-=(pz-ppz)*.6;gSup[i]=1}}
+      else{const dl=px-TRX0,dr=TRX1-px,df=pz-TRZ0,db=TRZ1-pz,m=Math.min(dl,dr,df,db),w=.01+GR;
+        if(m===dl)px=TRX0-w;else if(m===dr)px=TRX1+w;else if(m===df)pz=TRZ0-w;else pz=TRZ1+w}
+    }else if(onTable(px,pz)&&py>TT-.03){if(py<TT+GR){py=TT+GR;px-=(px-ppx)*.6;pz-=(pz-ppz)*.6;gSup[i]=1}}
+    else{const hs=inField(FLOOR,px,pz)?hAt(FLOOR,px,pz):BASE-.04;
+      if(py-GR<=hs&&!hd){if(inField(FLOOR,px,pz))addVol(FLOOR,px,pz,gKd[i]?GV:GVT);depositN++;killGrain(i);continue}
+      if(py<-.5||Math.abs(px)>4||Math.abs(pz)>4){killGrain(i);continue}}
+    if(gKd[i]&&inTray(px,pz)&&py<TRR)gKd[i]=0;/* floor grains that land in the tray become table sand */
+    P[o]=px;P[o+1]=py;P[o+2]=pz;
+    /* go to sleep once still, so piles stay put */
+    /* sand deep in the tray stays still unless a hand or tool is pushing it */
+    if(last&&gSup[i]&&gSl[i]!==255&&!gLk[i]&&!hd&&!gPu[i]&&gKd[i]===0&&py<tableH(px,pz)-GR*7){gSl[i]=255;gM[i]=0;Pp[o]=px;Pp[o+1]=py;Pp[o+2]=pz}
+    if(last&&gSl[i]!==255&&!gLk[i]&&!hd){const m=Math.abs(px-gF[o])+Math.abs(py-gF[o+1])+Math.abs(pz-gF[o+2]);
+      gM[i]=m;if(m<GR*.15&&gSup[i]){if(++gSl[i]>6){gSl[i]=255;gM[i]=0;Pp[o]=px;Pp[o+1]=py;Pp[o+2]=pz}}else gSl[i]=0}
+  }
+  if(last)for(let p=0;p<patN;p++)lockAround(PAT[p*4],PAT[p*4+1],PAT[p*4+2],.011);
+  /* colours (packed grains a little darker); refreshed every few frames */
+  if(last&&--colT<=0){colT=5;const rainbow=SB.col===4;sandCol.setHex(SAND_COLS[SB.col].h);
+    for(let i=0;i<gN;i++){const p=i*3,t=gTone[i]*(gLk[i]?.86:1);if(rainbow){rc.setHSL((i*.0137)%1,.75,.62);gCol[p]=rc.r*t;gCol[p+1]=rc.g*t;gCol[p+2]=rc.b*t}
+      else{gCol[p]=sandCol.r*t;gCol[p+1]=sandCol.g*t;gCol[p+2]=sandCol.b*t}}
+    grainGeo.attributes.gcol.needsUpdate=true}
+  grainGeo.setDrawRange(0,gN);grainGeo.attributes.position.needsUpdate=true;
 }
-
+function grainCols(){colT=0}
+/* bucket flipped onto the table sand and lifted: everything inside packs into a tower */
+function stampParticles(){const bk=BUCKET;bInv.copy(bk.g.matrixWorld).invert();let n=0;
+  for(let i=0;i<gN;i++){if(gKd[i])continue;bLoc.set(gP[i*3],gP[i*3+1],gP[i*3+2]).applyMatrix4(bInv);
+    if(bLoc.y>0&&bLoc.y<.112&&Math.hypot(bLoc.x,bLoc.z)<.067+.015*bLoc.y/.11){gLk[i]=1;gSl[i]=255;n++}}
+  colT=0;return n}
 /* --- tools and shells you can pick up --- */
 const TOOLS=[];
 const plast=c=>new THREE.MeshStandardMaterial({color:c,roughness:.45});
@@ -889,7 +770,7 @@ const SHOVEL=(()=>{const g=new THREE.Group();
   const bl=new THREE.Group();bl.position.y=-.06;bl.rotation.x=.25;g.add(bl);
   const bg=new THREE.BoxGeometry(.13,.15,.006),bp=bg.attributes.position;for(let i=0;i<bp.count;i++){const x=bp.getX(i),y=bp.getY(i);bp.setZ(i,bp.getZ(i)+x*x*2.2-(y<-.06?0:0));if(y<0)bp.setX(i,x*(1-(-y/.075)*.25))}bg.computeVertexNormals();
   bl.add(new THREE.Mesh(bg,plast(0xffd23a)));
-  const t=makeTool('shovel',g,new THREE.Vector3(0,.05,0),new THREE.Vector3(0,.47,0),new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI/2,0,.4)),.014,new THREE.Vector3(.38,STOP+.02,STZ+.12));
+  const t=makeTool('shovel',g,new THREE.Vector3(0,.05,0),new THREE.Vector3(0,.47,0),new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI/2,0,.4)),.014,new THREE.Vector3(.3,TT+.03,STZ+.02));
   t.blade=bl;t.pts=[];for(const x of[-.05,0,.05])for(const y of[.06,0,-.06])t.pts.push(new THREE.Vector3(x,y,0));return t})();
 /* bucket: doubles as the castle tower mold */
 const BUCKET=(()=>{const g=new THREE.Group(),m=plast(0x3dc8ff);m.side=THREE.DoubleSide;
@@ -898,7 +779,7 @@ const BUCKET=(()=>{const g=new THREE.Group(),m=plast(0x3dc8ff);m.side=THREE.Doub
   const rim=new THREE.Mesh(new THREE.TorusGeometry(.08,.005,8,40),m);rim.rotation.x=Math.PI/2;rim.position.y=.11;g.add(rim);
   const hdl=new THREE.Mesh(new THREE.TorusGeometry(.08,.0035,6,30,Math.PI),plast(0xffd23a));hdl.position.y=.11;g.add(hdl);
   const fillMesh=new THREE.Mesh(new THREE.CylinderGeometry(.075,.066,1,28),sandMat);fillMesh.visible=false;g.add(fillMesh);
-  const t=makeTool('bucket',g,new THREE.Vector3(-.08,.11,0),new THREE.Vector3(.08,.11,0),new THREE.Quaternion(),0,new THREE.Vector3(-.36,STOP-.004,STZ-.05));
+  const t=makeTool('bucket',g,new THREE.Vector3(-.08,.11,0),new THREE.Vector3(.08,.11,0),new THREE.Quaternion(),0,new THREE.Vector3(-.3,TT+.001,STZ-.08));
   t.grabA=new THREE.Vector3(0,.02,0);t.grabB=new THREE.Vector3(0,.18,0);
   t.fill=0;t.cap=Math.PI*.072*.072*.11;t.fillMesh=fillMesh;t.up=1;t.top=new THREE.Vector3();t.pts=[];
   for(let k=0;k<10;k++){const a=k/10*Math.PI*2;t.pts.push(new THREE.Vector3(Math.cos(a)*.074,.008,Math.sin(a)*.074))}
@@ -907,7 +788,7 @@ const BUCKET=(()=>{const g=new THREE.Group(),m=plast(0x3dc8ff);m.side=THREE.Doub
 const RAKE=(()=>{const g=new THREE.Group();
   const hd=new THREE.Mesh(new THREE.CylinderGeometry(.01,.01,.46,10),plast(0x5be26f));hd.position.y=.25;g.add(hd);
   const bar=new THREE.Mesh(new THREE.BoxGeometry(.2,.018,.018),plast(0x5be26f));bar.position.y=.02;g.add(bar);
-  const t=makeTool('rake',g,new THREE.Vector3(0,.06,0),new THREE.Vector3(0,.48,0),new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI/2,0,-.5)),.012,new THREE.Vector3(-.4,STOP+.02,STZ+.16));
+  const t=makeTool('rake',g,new THREE.Vector3(0,.06,0),new THREE.Vector3(0,.48,0),new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI/2,0,-.5)),.012,new THREE.Vector3(-.28,TT+.03,STZ+.16));
   t.pts=[];for(let k=0;k<7;k++){const x=-.09+k*.03,tn=new THREE.Mesh(new THREE.CylinderGeometry(.004,.003,.05,6),plast(0x5be26f));tn.position.set(x,-.01,0);g.add(tn);t.pts.push(new THREE.Vector3(x,-.035,0))}
   return t})();
 /* shells and starfish hidden in the sand */
@@ -925,9 +806,9 @@ for(let k=0;k<12;k++){const kind=k%3,g=new THREE.Group();g.add(kind===0?scallop(
   const t=makeTool('shell',g,new THREE.Vector3(0,0,0),new THREE.Vector3(0,.005,0),new THREE.Quaternion(),.008,new THREE.Vector3());SHELLS.push(t)}
 function buryShells(){
   SHELLS.forEach((t,k)=>{t.held=null;t.v.set(0,0,0);let x,z;
-    if(k<9){const a=Math.random()*6.283,r=.35+Math.random()*.75;x=Math.cos(a)*r;z=-.25+Math.sin(a)*r*.9;if(inField(TABLE,x,z)||(Math.abs(x)<.25&&Math.abs(z+.1)<.25)){x+=.6}}
-    else{x=STX+(Math.random()-.5)*STW*.8;z=STZ+(Math.random()-.5)*STD*.7}
-    const f=fieldAt(x,2,z)||FLOOR;t.g.position.set(x,hAt(f,x,z)-.004-Math.random()*.02,z);t.g.quaternion.setFromEuler(new THREE.Euler((Math.random()-.5)*.4,Math.random()*6,(Math.random()-.5)*.4));t.buried=true});
+    for(let tries=0;tries<30;tries++){const a=Math.random()*6.283,r=.3+Math.random()*.8;x=Math.cos(a)*r;z=-.25+Math.sin(a)*r*.9;
+      if(!(Math.abs(x-STX)<TTW/2+.05&&Math.abs(z-STZ)<TTD/2+.05)&&!(Math.abs(x)<.22&&Math.abs(z)<.22))break}
+    const f=FLOOR;t.g.position.set(x,hAt(f,x,z)-.004-Math.random()*.02,z);t.g.quaternion.setFromEuler(new THREE.Euler((Math.random()-.5)*.4,Math.random()*6,(Math.random()-.5)*.4));t.buried=true});
 }
 function resetTools(){[SHOVEL,BUCKET,RAKE].forEach(t=>{t.held=null;t.v.set(0,0,0);t.g.position.copy(t.home);t.g.quaternion.copy(t.restQ);t.buried=false});BUCKET.fill=0}
 const Th=new THREE.Matrix4(),Tm=new THREE.Matrix4(),tScale=new THREE.Vector3(1,1,1),wpt=new THREE.Vector3(),upV=new THREE.Vector3();
@@ -956,7 +837,7 @@ function updTools(dt){
     const B=blades[blades.length-1];const sw=new THREE.Matrix4().makeRotationX(Math.PI/2);B.M.multiply(sw);B.inv.copy(B.M).invert();
   }}
   /* rake tines plough parallel lines */
-  {const t=RAKE;if(t.held)for(const p of t.pts){wpt.copy(p).applyMatrix4(t.g.matrixWorld);const f=fieldAt(wpt.x,wpt.y,wpt.z);if(!f)continue;const vol=carve(f,wpt.x,wpt.y,wpt.z,.007,0);if(vol)pushRing(f,wpt.x,wpt.z,.007,vol,t.v.x,t.v.z)}}
+  {const t=RAKE;if(t.held)for(const p of t.pts){wpt.copy(p).applyMatrix4(t.g.matrixWorld);addGS(wpt.x,wpt.y+.015,wpt.z,wpt.x,wpt.y,wpt.z,t.v.x,t.v.y,t.v.z,t.v.x,t.v.y,t.v.z,.004);const f=fieldAt(wpt.x,wpt.y,wpt.z);if(!f)continue;const vol=carve(f,wpt.x,wpt.y,wpt.z,.007,0);if(vol)pushRing(f,wpt.x,wpt.z,.007,vol,t.v.x,t.v.z)}}
   /* bucket: push it in to fill it; flip it over onto the sand to stamp a tower */
   {const t=BUCKET;upV.set(0,1,0).applyQuaternion(t.g.quaternion);t.up=upV.y;t.top.set(0,.11,0).applyMatrix4(t.g.matrixWorld);
     if(t.held){
@@ -964,6 +845,8 @@ function updTools(dt){
       if(t.up>.75&&t.fill<t.cap){const b=t.g.position,f=fieldAt(b.x,b.y,b.z);if(f){const floorIn=b.y+.004+t.fill/(Math.PI*.072*.072);
         const vol=carveCyl(f,b.x,b.z,.068,floorIn);
         if(vol>0)t.fill=Math.min(t.cap,t.fill+vol)}}
+      if(t.up<-.6&&onTable(t.top.x,t.top.z)&&t.v.y>.12&&t.top.y-tableH(t.top.x,t.top.z)<.03&&!t.stamped){if(stampParticles()>200){thud();t.stamped=1}}
+      if(t.up>-.3)t.stamped=0;
       if(t.up<-.6&&t.fill>t.cap*.15){const f=fieldAt(t.top.x,t.top.y,t.top.z);if(f){const g=hAt(f,t.top.x,t.top.z);
         if(t.top.y-g<.025&&t.v.y>.12){stampTower(f,t.top.x,t.top.z,t.fill/(Math.PI*.072*.072),.072);t.fill=0;thud()}}}
       if(t.up<.35&&t.fill>0&&!(t.up<-.6&&t.top.y-groundAt(t.top.x,t.top.z)<.06)){
@@ -983,9 +866,10 @@ function spawnVol(vol,x,y,z,v,f,spread){
 
 /* --- the main sand update, every frame --- */
 const pvTmp=new THREE.Vector3(),mouseS={on:false,p:new THREE.Vector3(),pp:new THREE.Vector3(),v:new THREE.Vector3()};
-let sndT=0,hissT=0;
+let sndT=0,hissT=0,sandTick=0;const dbsz=new THREE.Vector2();
 function sandUpdate(dt,vr){
-  nGS=0;GB[0]=GB[1]=GB[2]=1e9;GB[3]=GB[4]=GB[5]=-1e9;carveTot=0;depositN=0;
+  gdt=dt;nGS=0;GB[0]=GB[1]=GB[2]=1e9;GB[3]=GB[4]=GB[5]=-1e9;carveTot=0;depositN=0;
+  if(!(sandTick=(sandTick+1)%2))buildTG();
   updTools(dt);
   for(const H of hands){
     H.sandGrab=H.sandGrab||new THREE.Vector3();H.pv=H.pv||new THREE.Vector3();
@@ -1002,14 +886,14 @@ function sandUpdate(dt,vr){
       else if(pinchOn){/* pinch sand: pick up a little and sprinkle it */
         const f=fieldAt(H.pinchP.x,H.pinchP.y,H.pinchP.z);
         if(f&&H.pinchP.y<hAt(f,H.pinchP.x,H.pinchP.z)+.015){const vol=carve(f,H.pinchP.x,H.pinchP.y-.01,H.pinchP.z,.022,0);let n=Math.min(140,Math.max(20,Math.round(vol/GV)));
-          for(;n>0;n--)spawnGrain(H.pinchP.x,H.pinchP.y,H.pinchP.z,0,0,0,H.i+1);H.sandPinch=true}}
+          for(;n>0;n--)spawnGrain(H.pinchP.x,H.pinchP.y,H.pinchP.z,0,0,0,H.i+1,1);H.sandPinch=true}}
     }
     if(!grabbing&&H.wasGrab){if(H.tool){H.tool.held=null;H.tool.v.copy(H.pv).multiplyScalar(1);H.tool=null}H.sandPinch=false}
     H.wasGrab=grabbing;
     if(H.tool)H.sandGrab.copy(H.grabMode?H.pinchP:H.pc);
     /* hand pushes the sand */
     const palmUp=H.pn.y>.35,scoop=palmUp&&H.pv.y>.06,pat=H.pv.y<-.22;
-    const sph=(x,y,z,r,vx,vy,vz)=>{for(const f of FIELDS){if(!inField(f,x,z)&&!(x>f.x0-r&&x<f.x1+r&&z>f.z0-r&&z<f.z1+r))continue;if(f===FLOOR&&inField(TABLE,x,z)&&y>SBOT-.05)continue;
+    const sph=(x,y,z,r,vx,vy,vz)=>{for(const f of FIELDS){if(!inField(f,x,z)&&!(x>f.x0-r&&x<f.x1+r&&z>f.z0-r&&z<f.z1+r))continue;if(Math.abs(x-STX)<TTW/2+.03&&Math.abs(z-STZ)<TTD/2+.03&&y>TT-.25)continue;
         const vol=carve(f,x,y,z,r,pat?.18:0);if(vol<=0)continue;
         if(scoop&&!H.tool)spawnVol(vol,x,y+r+.002,z,H.pv,f,r*1.4);else pushRing(f,x,z,r,pat?vol*.6:vol,vx,vz)}};
     if(isHand){
@@ -1025,7 +909,9 @@ function sandUpdate(dt,vr){
   }
   /* mouse finger on flat screens */
   if(!vr&&mouseS.on){mouseS.v.subVectors(mouseS.p,mouseS.pp).divideScalar(dt);mouseS.pp.copy(mouseS.p);
-    const p=mouseS.p;for(const f of FIELDS){if(!inField(f,p.x,p.z))continue;const vol=carve(f,p.x,p.y,p.z,.011,0);pushRing(f,p.x,p.z,.011,vol,mouseS.v.x,mouseS.v.z)}}
+    const p=mouseS.p,v=mouseS.v;if(onTable(p.x,p.z))addGS(p.x,p.y+.02,p.z,p.x,p.y,p.z,v.x,v.y,v.z,v.x,v.y,v.z,.007);
+    else for(const f of FIELDS){if(!inField(f,p.x,p.z))continue;const vol=carve(f,p.x,p.y,p.z,.011,0);pushRing(f,p.x,p.z,.011,vol,v.x,v.z)}}
+  if(vr){const c=renderer.xr.getCamera().cameras[0];grainMat.uniforms.uH.value=c&&c.viewport?c.viewport.w/2:900}else{renderer.getDrawingBufferSize(dbsz);grainMat.uniforms.uH.value=dbsz.y/2}
   stepGrains(dt);
   for(const f of FIELDS){slump(f);slump(f);refreshField(f)}
   /* sounds: crunch while digging, hiss while pouring */
@@ -1034,7 +920,7 @@ function sandUpdate(dt,vr){
   if(depositN>6&&hissT<=0){hissT=.09;noiseHit(Math.min(.2,depositN*.004),'highpass',2600,1.2)}
 }
 function thud(){tone(140,55,.18,.35);noiseHit(.3,'lowpass',400,.4)}
-resetSand();buryShells();
+resetSand();buryShells();fillTray();buildTG();
 
 /* ===================== HANDS ===================== */
 const J=['wrist','thumb-metacarpal','thumb-phalanx-proximal','thumb-phalanx-distal','thumb-tip'];
@@ -1068,12 +954,6 @@ const hands=[0,1].map(i=>{
   return H;
 });
 
-function pinchPull(H){
-  const p=H.pinchP;ATT.push({x:p.x,y:p.y,z:p.z});
-  const pu=1+Math.sin(performance.now()*.012)*.18;
-  H.glow.position.copy(p);H.glow.scale.setScalar(.012*pu);H.halo.position.copy(p);H.halo.scale.setScalar(.04*pu);
-  H.glow.visible=H.halo.visible=true;
-}
 /* how fast the wrist is turning */
 function angVel(H,qNew,dt){
   tq.copy(qNew).multiply(tq2.copy(H.wq).invert());
@@ -1082,7 +962,7 @@ function angVel(H,qNew,dt){
   if(s>1e-5)tv.set(x/s,y/s,z/s).multiplyScalar(ang/dt);else tv.set(0,0,0);H.av.lerp(tv,.5);
 }
 function updateHands(dt){
-  const PM=MODE==='particles',SQ=MODE==='pop';nHJ=0;
+  const SQ=MODE==='pop';nHJ=0;
   for(const H of hands){
     H.ok=false;H.jm.visible=H.bm.visible=H.fist.visible=H.glow.visible=H.halo.visible=false;
     if(!renderer.xr.isPresenting||!H.type){H.pinch=false;continue}
@@ -1102,36 +982,10 @@ function updateHands(dt){
       const curl=td/4/hl;H.pd=pd;H.curl=curl;
       H.pn.set(0,-1,0).applyQuaternion(H.wq);/* palm faces -Y of the wrist joint */
       H.pc.set((jp[0]+jp[30])/2,(jp[1]+jp[31])/2,(jp[2]+jp[32])/2).addScaledVector(H.pn,.03);
-      if(PM){
-        const ix=Math.hypot(jp[27]-jp[0],jp[28]-jp[1],jp[29]-jp[2])/hl,gap=pd;
-        /* flick: load = index curled with its tip held against the thumb */
-        const loaded=gap<.035&&ix<1.35;
-        if(loaded||H.flickLoad||curl<1.3)H.pinch=false;else if(H.pinch?pd>.045:pd<.022)H.pinch=!H.pinch;
-        if(H.pinch){H.pinchP.set((jp[12]+jp[27])/2,(jp[13]+jp[28])/2,(jp[14]+jp[29])/2);pinchPull(H)}
-        H.cool-=dt;
-        /* speed of the index tip against its own knuckle, so moving your whole hand doesn't count */
-        const snap=Math.hypot(jv[27]-jv[18],jv[28]-jv[19],jv[29]-jv[20]);
-        if(loaded){H.flickLoad=true;H.flickT=0;H.flickPeak=0}
-        else if(H.flickLoad){
-          H.flickT+=dt;H.flickPeak=Math.max(H.flickPeak,snap);
-          if(ix>1.5&&gap>.05){
-            /* fires only if the finger snapped out fast; a slow release does nothing */
-            if(H.flickT<.16&&H.flickPeak>1.6&&H.cool<=0){
-              H.cool=.2;H.pc.set(jp[27],jp[28],jp[29]);
-              H.pn.set(jp[27]-jp[18],jp[28]-jp[19],jp[29]-jp[20]).normalize();blast(H);
-            }
-            H.flickLoad=false;
-          }else if(H.flickT>.22)H.flickLoad=false;
-        }
-      }else H.pinch=false;
+      H.pinch=false;
       if(SQ)for(const k of PRESSJ)addHJ(jp[k*3],jp[k*3+1],jp[k*3+2],jr[k]);
       BONES.forEach(([a,b],n)=>{
         const r=(jr[a]+jr[b])*.5*1.25+.004,a3=a*3,b3=b*3;
-        if(PM){
-          addSeg(jp[a3],jp[a3+1],jp[a3+2],jp[b3],jp[b3+1],jp[b3+2],jv[a3],jv[a3+1],jv[a3+2],jv[b3],jv[b3+1],jv[b3+2],r);
-          const h=dt*.5;
-          addSeg(jp[a3]-jv[a3]*h,jp[a3+1]-jv[a3+1]*h,jp[a3+2]-jv[a3+2]*h,jp[b3]-jv[b3]*h,jp[b3+1]-jv[b3+1]*h,jp[b3+2]-jv[b3+2]*h,jv[a3],jv[a3+1],jv[a3+2],jv[b3],jv[b3+1],jv[b3+2],r);
-        }
         const A=new THREE.Vector3(jp[a3],jp[a3+1],jp[a3+2]),B=new THREE.Vector3(jp[b3],jp[b3+1],jp[b3+2]);
         tv.subVectors(B,A);const len=tv.length();tq.setFromUnitVectors(UP,tv.normalize());
         ts.set(r*.78,len,r*.78);tm.compose(A.add(B).multiplyScalar(.5),tq,ts);H.bm.setMatrixAt(n,tm);
@@ -1146,12 +1000,6 @@ function updateHands(dt){
       tv.subVectors(H.gp,H.gpp).divideScalar(dt);H.gv.lerp(tv,.6);H.gpp.copy(H.gp);
       H.ok=true;const g=H.gp,v=H.gv;
       H.pc.copy(g);H.pn.set(0,0,-1).applyQuaternion(H.ctrl.getWorldQuaternion(tq));
-      if(PM){
-        addSeg(g.x,g.y,g.z,g.x,g.y,g.z,v.x,v.y,v.z,v.x,v.y,v.z,.05);
-        addSeg(g.x-v.x*dt*.5,g.y-v.y*dt*.5,g.z-v.z*dt*.5,g.x,g.y,g.z,v.x,v.y,v.z,v.x,v.y,v.z,.05);
-        if(H.trig){H.pinchP.copy(g);H.pinch=true;pinchPull(H)}else H.pinch=false;
-        H.cool-=dt;if(H.squeeze&&!H.sq0&&H.cool<=0){H.cool=.18;blast(H)}H.sq0=H.squeeze;
-      }
       if(SQ)addHJ(g.x,g.y,g.z,.02)
       H.fist.position.copy(g);H.fist.visible=true;
     }
@@ -1182,7 +1030,7 @@ menuP.draw=function(){
   x.clearRect(0,0,1024,ch);rr(x,0,0,1024,ch,40);x.fillStyle='#17131f';x.fill();
   rainbowTitle(x,'SATISFACTORY',30,62,54);
   x.font='500 23px Rubik,sans-serif';x.fillStyle='#a9a2bb';x.textAlign='right';
-  x.fillText((MODE==='particles'?'Pinch: pull · Flick: shockwave':MODE==='sand'?'Cup to scoop · Pinch or fist: grab':'Press things with your fingers')+' · '+fpsTxt,994,62);x.textAlign='left';
+  x.fillText((MODE==='sand'?'Cup to scoop · Pinch or fist: grab':'Press things with your fingers')+' · '+fpsTxt,994,62);x.textAlign='left';
   this.rects=BTN.map((b,i)=>{const X=24+(i%3)*(BW+14),Y=118+(i/3|0)*(BH+12);rr(x,X,Y,BW,BH,26);x.fillStyle=i===this.hover?'#3a3150':'#262033';x.fill();
     x.fillStyle='#a9a2bb';x.font='500 27px Rubik,sans-serif';x.fillText(b.l,X+24,Y+42);
     x.fillStyle=ACC[i%ACC.length];x.font='700 44px Rubik,sans-serif';x.fillText(b.v(),X+24,Y+102);return{x:X,y:Y,w:BW,h:BH}});
@@ -1194,15 +1042,15 @@ lobbyP.draw=function(){
   const x=this.x;x.clearRect(0,0,1024,600);rr(x,0,0,1024,600,44);x.fillStyle='#17131f';x.fill();
   rainbowTitle(x,'SATISFACTORY',40,80,84);
   x.font='500 28px Rubik,sans-serif';x.fillStyle='#a9a2bb';x.fillText('Poke a game mode to start',44,150);
-  const cards=[{t:'Particles',d:['Punch, pinch','and flick orbs'],c:'#3dc8ff'},{t:'Pop Shop',d:['Bubble wrap,','pop-it, keyboard'],c:'#ff6bdf'},{t:'Sand Beach',d:['Dig, pour and','build castles'],c:'#ffd23a'}];
-  this.rects=cards.map((k,i)=>{const X=40+i*318,Y=190,w=298,h=330;rr(x,X,Y,w,h,34);x.fillStyle=i===this.hover?'#3a3150':'#262033';x.fill();
-    x.fillStyle=k.c;x.font='700 42px Rubik,sans-serif';x.fillText(k.t,X+26,Y+66);
+  const cards=[{t:'Pop Shop',d:['Bubble wrap,','pop-it, keyboard'],c:'#ff6bdf'},{t:'Sand Beach',d:['Dig, pour and','build castles'],c:'#ffd23a'}];
+  this.rects=cards.map((k,i)=>{const X=40+i*482,Y=190,w=462,h=330;rr(x,X,Y,w,h,34);x.fillStyle=i===this.hover?'#3a3150':'#262033';x.fill();
+    x.fillStyle=k.c;x.font='700 46px Rubik,sans-serif';x.fillText(k.t,X+26,Y+66);
     x.fillStyle='#d8d2e6';x.font='500 28px Rubik,sans-serif';k.d.forEach((l,j)=>x.fillText(l,X+26,Y+146+j*40));
     x.fillStyle='#ffd23a';x.font='700 32px Rubik,sans-serif';x.fillText('Start',X+26,Y+284);return{x:X,y:Y,w,h}});
   x.font='500 24px Rubik,sans-serif';x.fillStyle='#8f88a3';x.fillText('made by Noah Young.',44,568);
   this.t.needsUpdate=true;
 };
-lobbyP.press=i=>setMode(['particles','pop','sand'][i]);
+lobbyP.press=i=>setMode(['pop','sand'][i]);
 const head=new THREE.Vector3(),fwd=new THREE.Vector3();
 function placePanel(p,dist,side,dy){
   const cam=renderer.xr.getCamera();cam.getWorldPosition(head);cam.getWorldDirection(fwd);fwd.y=0;
@@ -1229,17 +1077,6 @@ function pokePanels(){
 }
 
 /* menus for each mode */
-const PBTN=[
-  {l:'Mode',v:()=>MODES[S.mode].n,a:()=>{S.mode=(S.mode+1)%MODES.length}},
-  {l:'Shape',v:()=>SHAPES[S.shape],a:()=>{S.shape=(S.shape+1)%SHAPES.length;shape()}},
-  {l:'Colors',v:()=>PALS[S.pal],a:()=>{S.pal=(S.pal+1)%PALS.length;colorize()}},
-  {l:'Particles',v:()=>COUNTS[S.count].toLocaleString(),a:()=>{S.count=(S.count+1)%COUNTS.length;build()}},
-  {l:'Size',v:()=>SIZES[S.size].n,a:()=>{S.size=(S.size+1)%SIZES.length;build()}},
-  {l:'Objects',v:()=>S.objects?'On':'Off',a:()=>{S.objects=!S.objects;objGroup.visible=S.objects}},
-  {l:'Pull in',v:()=>'Gather',a:()=>{gatherT=1.6}},
-  {l:'Blast',v:()=>'Explode',a:explode},
-  {l:'Rebuild',v:()=>'Reset',a:()=>shape()},
-  {l:'Menu',v:()=>'Lobby',a:()=>setMode('lobby')}];
 const OBTN=[
   {l:'Bubble wrap',v:()=>'New sheet',a:newWrap},
   {l:'Pop-it',v:()=>'Flip it',a:flipPopit},
@@ -1252,7 +1089,8 @@ const SBTN=[
   {l:'Beach',v:()=>'Smooth sand',a:resetSand},
   {l:'Shells',v:()=>'Bury new',a:buryShells},
   {l:'Tools',v:()=>'Bring back',a:resetTools},
-  {l:'Loose grains',v:()=>'Clear',a:()=>{gN=0}},
+  {l:'Table grains',v:()=>PCOUNTS[SB.pc].toLocaleString(),a:()=>{SB.pc=(SB.pc+1)%PCOUNTS.length;fillTray()}},
+  {l:'Sand table',v:()=>'Refill',a:fillTray},
   {l:'Menu',v:()=>'Lobby',a:()=>setMode('lobby')}];
 function press(i){const b=BTN[i];if(!b)return;b.a();save();if(MODE!=='lobby')menuP.draw();renderBar()}
 
@@ -1297,15 +1135,14 @@ function renderBar(){bar.innerHTML=BTN.map((b,i)=>`<button type="button" data-i=
 bar.addEventListener('click',e=>{const b=e.target.closest('button');if(b){initAudio();press(+b.dataset.i);tick()}});
 $('#lob').addEventListener('click',e=>{const b=e.target.closest('button');if(b){initAudio();setMode(b.dataset.m);tick()}});
 const HINTS={lobby:'Pick a game mode. In VR, poke one with your finger.',
-  particles:'Drag to smash the particles. Double-click for a blast. Scroll to push deeper. Right-drag or two fingers to look around.',
-  sand:'Drag on the sand to draw and dig with your finger. Right-drag or two fingers to look around. Scooping, pouring, tools and shells work with your hands in VR.',
+  sand:'Drag on the sand to draw and dig with your finger. Right-drag or two fingers to look around. The sand table is real grains: drag through it to push them. Scooping, pouring, tools and shells work with your hands in VR.',
   pop:'Click or drag across the bubbles, pop-it and keys to press them. Hit the big red button. Right-drag or two fingers to look around.'};
 function setMode(m){
-  MODE=m;partGroup.visible=m==='particles';popGroup.visible=m==='pop';sandGroup.visible=m==='sand';roomGroup.visible=m!=='sand';scene.fog=m==='sand'?beachFog:null;
+  MODE=m;popGroup.visible=m==='pop';sandGroup.visible=m==='sand';roomGroup.visible=m!=='sand';scene.fog=m==='sand'?beachFog:null;
   for(const H of hands){if(H.tool){H.tool.held=null;H.tool=null}H.wasGrab=false;H.sandPinch=false}
   menuP.m.visible=false;menuP.hover=-1;for(const H of hands){H.al=H.am=false}
   lobbyP.m.visible=m==='lobby'&&renderer.xr.isPresenting;if(lobbyP.m.visible)lobbyP.place=1;
-  BTN=m==='particles'?PBTN:m==='pop'?OBTN:m==='sand'?SBTN:[];
+  BTN=m==='pop'?OBTN:m==='sand'?SBTN:[];
   menuP.draw();lobbyP.draw();renderBar();
   $('#lob').hidden=m!=='lobby';$('#hintL').textContent=HINTS[m];yaw=0;camPlace();
 }
@@ -1352,14 +1189,12 @@ $('#vr').addEventListener('click',async()=>{
 });
 
 /* ---------- mouse / touch for flat screens ---------- */
-const pusher=new THREE.Mesh(new THREE.SphereGeometry(.075,24,16),new THREE.MeshStandardMaterial({color:0x8a5cff,transparent:true,opacity:.45,emissive:0x5a2cff,emissiveIntensity:.3}));
-pusher.visible=false;scene.add(pusher);
-const ray=new THREE.Raycaster(),ndc=new THREE.Vector2(),pPos=new THREE.Vector3(),pPrev=new THREE.Vector3(),pVel=new THREE.Vector3(),sph=new THREE.Sphere(),hp=new THREE.Vector3();
-let pushOn=false,depth=1.3,yaw=0,ptrs=new Map(),orbit=false,popOn=false;const popP=new THREE.Vector3();
+const ray=new THREE.Raycaster(),ndc=new THREE.Vector2(),sph=new THREE.Sphere(),hp=new THREE.Vector3();
+let yaw=0,ptrs=new Map(),orbit=false,popOn=false;const popP=new THREE.Vector3();
 function camPlace(){
   if(MODE==='sand'){camera.position.set(STX+Math.sin(yaw)*.75,1.45,STZ+Math.cos(yaw)*.75);camera.lookAt(STX,STOP-.05,STZ-.05)}
   else if(MODE==='pop'){camera.position.set(TX+Math.sin(yaw)*.8,TOP+.6,TZ+Math.cos(yaw)*.8);camera.lookAt(TX,TOP,TZ-.08)}
-  else{camera.position.set(CENTER.x+Math.sin(yaw)*1.45,1.55,CENTER.z+Math.cos(yaw)*1.45);camera.lookAt(CENTER.x,1.3,CENTER.z)}
+  else{camera.position.set(Math.sin(yaw)*1.45,1.55,-.85+Math.cos(yaw)*1.45);camera.lookAt(0,1.3,-.85)}
 }
 function setRay(e){ndc.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);ray.setFromCamera(ndc,camera)}
 /* mouse finger: where the pointer hits the table top */
@@ -1368,28 +1203,23 @@ function popAim(e){setRay(e);const o=ray.ray.origin,d=ray.ray.direction;if(d.y>-
 /* mouse finger on the sand: march along the pointer ray until it meets the surface */
 function sandAim(e){setRay(e);const o=ray.ray.origin,d=ray.ray.direction;
   for(let t=.1;t<3;t+=.004){const x=o.x+d.x*t,y=o.y+d.y*t,z=o.z+d.z*t,f=fieldAt(x,y,z);if(f&&y<hAt(f,x,z)){mouseS.p.set(x,hAt(f,x,z)-.004,z);return true}}return false}
-function aim(e){setRay(e);pPos.copy(ray.ray.origin).addScaledVector(ray.ray.direction,depth)}
 const cv=renderer.domElement;
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 cv.addEventListener('pointerdown',e=>{initAudio();cv.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,e.clientX);
   orbit=e.button===2||ptrs.size>1;
-  if(MODE==='particles'){if(orbit)pushOn=false;else{aim(e);pPrev.copy(pPos);pushOn=true}}
-  else if(MODE==='pop'&&!orbit){if(popAim(e))popOn=true;else orbit=true}
+  if(MODE==='pop'&&!orbit){if(popAim(e))popOn=true;else orbit=true}
   else if(MODE==='sand'&&!orbit){if(sandAim(e)){mouseS.on=true;mouseS.pp.copy(mouseS.p)}else orbit=true}else orbit=true;
 });
 cv.addEventListener('pointermove',e=>{
   if(orbit&&ptrs.has(e.pointerId)){const lx=ptrs.get(e.pointerId);yaw-=(e.clientX-lx)*.005/Math.max(1,ptrs.size);ptrs.set(e.pointerId,e.clientX);camPlace();return}
-  if(pushOn)aim(e);
   if(popOn)popAim(e);
   if(mouseS.on)sandAim(e);
 });
 const up=e=>{ptrs.delete(e.pointerId);
   popOn=false;mouseS.on=false;
-  if(!ptrs.size){orbit=false;pushOn=false}};
+  if(!ptrs.size){orbit=false}};
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
-cv.addEventListener('wheel',e=>{e.preventDefault();
-  depth=Math.min(2.6,Math.max(.6,depth+e.deltaY*.001));if(pushOn)aim(e)},{passive:false});
-cv.addEventListener('dblclick',e=>{if(MODE!=='particles')return;aim(e);blast({pc:pPos.clone(),pn:ray.ray.direction.clone(),col:0x8a5cff})});
+cv.addEventListener('wheel',e=>e.preventDefault(),{passive:false});
 addEventListener('keydown',e=>{if(e.key==='ArrowLeft'){yaw-=.1;camPlace()}if(e.key==='ArrowRight'){yaw+=.1;camPlace()}});
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 
@@ -1397,21 +1227,13 @@ addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updat
 let last=performance.now(),fc=0,ft=0;
 renderer.setAnimationLoop(()=>{
   const now=performance.now();let dt=Math.min((now-last)/1000,1/40);last=now;if(dt<=0)dt=1/72;
-  nSeg=0;ATT.length=0;BB[0]=BB[1]=BB[2]=1e9;BB[3]=BB[4]=BB[5]=-1e9;hitE=0;nHJ=0;
+  nHJ=0;
   const vr=renderer.xr.isPresenting;
   if(vr){
     updateHands(dt);wristButton(dt);pokePanels();
     if(lobbyP.place&&++lobbyP.place>4){lobbyP.place=0;placePanel(lobbyP,.8,0,-.12)}
   }
-  pusher.visible=false;
-  if(MODE==='particles'){
-    if(!vr&&pushOn){pusher.visible=true;pVel.subVectors(pPos,pPrev).divideScalar(dt);pPrev.copy(pPos);pusher.position.copy(pPos);
-      addSeg(pPos.x,pPos.y,pPos.z,pPos.x,pPos.y,pPos.z,pVel.x,pVel.y,pVel.z,pVel.x,pVel.y,pVel.z,.075);
-      addSeg(pPos.x-pVel.x*dt*.5,pPos.y-pVel.y*dt*.5,pPos.z-pVel.z*dt*.5,pPos.x,pPos.y,pPos.z,pVel.x,pVel.y,pVel.z,pVel.x,pVel.y,pVel.z,.075)}
-    updateBlasts(dt);step(dt);
-    if(hitE>25)thump(Math.min(1,hitE/400));
-    sync();
-  }else if(MODE==='sand'){
+  if(MODE==='sand'){
     sandUpdate(dt,vr);
   }else if(MODE==='pop'){
     if(!vr&&popOn)addHJ(popP.x,TOP+.006,popP.z,.012);
@@ -1421,7 +1243,7 @@ renderer.setAnimationLoop(()=>{
   fc++;ft+=dt;if(ft>1){fpsTxt=Math.round(fc/ft)+' fps';$('#fps').textContent=fpsTxt;fc=0;ft=0;if(vr&&menuP.m.visible&&menuP.hover<0)menuP.draw()}
 });
 
-build();setMode('lobby');
+setMode('lobby');
 if(document.fonts)document.fonts.ready.then(()=>{menuP.draw();lobbyP.draw();drawLegends()});
 }
 </script>
