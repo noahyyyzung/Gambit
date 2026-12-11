@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>SPECTRAL</title>
-<meta name="claude:search" content="SPECTRAL is a hand-tracking VR sandbox for Meta Quest 3. You punch, slap, pinch and mold thousands of colorful zero-gravity particles inside a bright white room, and they bounce off the walls and floating objects. It has clay, float, hyper-bouncy and sculpt modes, shapes and color palettes. It also runs in a normal browser, where you drag to smash the particles. A particle physics toy like a VR sand or fluid sandbox.">
+<meta name="claude:search" content="SPECTRAL is a hand-tracking VR sandbox for Meta Quest 3. You punch, slap, pinch, fire palm shockwaves and mold thousands of colorful zero-gravity particles inside a bright white room, and they bounce off the walls and floating objects. It has clay, float, hyper-bouncy and sculpt modes, shapes and color palettes. It also runs in a normal browser, where you drag to smash the particles. A particle physics toy like a VR sand or fluid sandbox.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -45,7 +45,7 @@ h1 span:nth-child(5){color:#00b7ff}h1 span:nth-child(6){color:#3d5cff}h1 span:nt
 </div>
 <div id="bot">
   <div id="bar"></div>
-  <div id="hint"><span>Drag to smash the particles. Scroll to push deeper. Right-drag or two fingers to look around.</span><span>made by Noah Young. · <span id="fps"></span></span></div>
+  <div id="hint"><span>Drag to smash the particles. Double-click for a blast. Scroll to push deeper. Right-drag or two fingers to look around.</span><span>made by Noah Young. · <span id="fps"></span></span></div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
@@ -201,7 +201,7 @@ function addSeg(ax,ay,az,bx,by,bz,vax,vay,vaz,vbx,vby,vbz,r){
   BB[3]=Math.max(BB[3],ax+e,bx+e);BB[4]=Math.max(BB[4],ay+e,by+e);BB[5]=Math.max(BB[5],az+e,bz+e);
   nSeg++;
 }
-const ATT=[];/* attractors: pinch points */
+const ATT=[],BLASTS=[];/* pinch pull points, active shockwaves */
 let gatherT=0,hitE=0;
 
 /* ---------- physics ---------- */
@@ -248,13 +248,25 @@ function step(dt){
     P[i3]=px;P[i3+1]=py;P[i3+2]=pz;
   }
   /* world, objects, hands, pulls */
-  const objs=S.objects,gx=CENTER.x,gy=CENTER.y,gz=CENTER.z,gath=gatherT>0,nA=ATT.length;
+  const objs=S.objects,gx=CENTER.x,gy=CENTER.y,gz=CENTER.z,gath=gatherT>0,nA=ATT.length,nB=BLASTS.length;
   for(let i=0;i<N;i++){
     const i3=i*3;let px=P[i3],py=P[i3+1],pz=P[i3+2],vx=V[i3],vy=V[i3+1],vz=V[i3+2];
     if(gath){vx+=(gx-px)*4*dt;vy+=(gy-py)*4*dt;vz+=(gz-pz)*4*dt;const f=1-2.5*dt;vx*=f;vy*=f;vz*=f}
     for(let a=0;a<nA;a++){
       const A=ATT[a],ex=A.x-px,ey=A.y-py,ez=A.z-pz,dd=ex*ex+ey*ey+ez*ez;
-      if(dd<.36&&dd>1e-6){const d=Math.sqrt(dd),f=11*dt*(1-d/.6)/d;vx+=ex*f;vy+=ey*f;vz+=ez*f;vx*=.985;vy*=.985;vz*=.985}
+      if(dd<.64&&dd>1e-6){const d=Math.sqrt(dd),k=1-d/.8,f=22*dt*k/d,g=10*dt*k/d;
+        vx+=ex*f;vy+=ey*f;vz+=ez*f;
+        vx+=(A.ay*ez-A.az*ey)*g;vy+=(A.az*ex-A.ax*ez)*g;vz+=(A.ax*ey-A.ay*ex)*g;/* swirl around the hand */
+        const dm=d<.12?.95:.985;vx*=dm;vy*=dm;vz*=dm}
+    }
+    /* shockwave fronts sweeping outward from the palm */
+    for(let b=0;b<nB;b++){
+      const B=BLASTS[b],ex=px-B.ox,ey=py-B.oy,ez=pz-B.oz,dd=ex*ex+ey*ey+ez*ez;
+      if(dd>=B.f*B.f||dd<B.pf*B.pf||dd<1e-8)continue;
+      const d=Math.sqrt(dd),c=(ex*B.nx+ey*B.ny+ez*B.nz)/d;
+      if(c<.25&&d>.15)continue;
+      const f=B.pw*(1-d/B.range)*(.45+.55*Math.max(c,0))/d;
+      vx+=(ex*.6+B.nx*d*.4)*f;vy+=(ey*.6+B.ny*d*.4)*f;vz+=(ez*.6+B.nz*d*.4)*f;
     }
     /* walls */
     if(px<-ROOM.x+R){px=-ROOM.x+R;if(vx<0)vx=-vx*e}else if(px>ROOM.x-R){px=ROOM.x-R;if(vx>0)vx=-vx*e}
@@ -323,18 +335,66 @@ const hands=[0,1].map(i=>{
   jm.frustumCulled=bm.frustumCulled=false;jm.visible=bm.visible=false;scene.add(jm,bm);
   const fist=new THREE.Mesh(new THREE.SphereGeometry(.05,24,16),hm);fist.visible=false;scene.add(fist);
   const H={i,ctrl,hand,grip,hm,jm,bm,fist,type:null,wq:new THREE.Quaternion(),wp:new THREE.Vector3(),side:'right',jp:new Float32Array(75),pp:new Float32Array(75),jv:new Float32Array(75),jr:new Float32Array(25),
-    ok:false,first:true,pinch:false,trig:false,armed:true,gp:new THREE.Vector3(),gpp:new THREE.Vector3(),gv:new THREE.Vector3()};
+    ok:false,first:true,pinch:false,trig:false,squeeze:false,fist:false,fistT:0,openT:-1,pc:new THREE.Vector3(),pn:new THREE.Vector3(),pinchP:new THREE.Vector3(),armed:true,gp:new THREE.Vector3(),gpp:new THREE.Vector3(),gv:new THREE.Vector3()};
   ctrl.addEventListener('connected',e=>{H.type=e.data.hand?'hand':'ctrl';H.side=e.data.handedness||'right';H.first=true;
-    const c=H.side==='left'?0x19c9ff:0xff3aa8;hm.color.setHex(c);hm.emissive.setHex(c)});
+    const c=H.side==='left'?0x19c9ff:0xff3aa8;H.col=c;hm.color.setHex(c);hm.emissive.setHex(c);H.halo.material.color.setHex(c);H.orb.material.color.setHex(c)});
   ctrl.addEventListener('disconnected',()=>{H.type=null;H.ok=false});
   ctrl.addEventListener('selectstart',()=>{if(H.type==='ctrl')H.trig=true});
   ctrl.addEventListener('selectend',()=>{H.trig=false});
+  ctrl.addEventListener('squeezestart',()=>{if(H.type==='ctrl')H.squeeze=true});
+  ctrl.addEventListener('squeezeend',()=>{H.squeeze=false});
+  H.glow=new THREE.Mesh(new THREE.SphereGeometry(1,20,14),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.75,depthWrite:false}));
+  H.halo=new THREE.Mesh(H.glow.geometry,new THREE.MeshBasicMaterial({color:0x19c9ff,transparent:true,opacity:.22,depthWrite:false}));
+  H.orb=new THREE.Mesh(H.glow.geometry,new THREE.MeshBasicMaterial({color:0x19c9ff,transparent:true,opacity:.5,depthWrite:false}));
+  H.glow.visible=H.halo.visible=H.orb.visible=false;scene.add(H.glow,H.halo,H.orb);
   return H;
 });
 
+/* ---------- hand signs ---------- */
+function pinchPull(H){
+  const p=H.pinchP;ATT.push({x:p.x,y:p.y,z:p.z,ax:H.pn.x,ay:H.pn.y,az:H.pn.z});
+  const pu=1+Math.sin(performance.now()*.012)*.18;
+  H.glow.position.copy(p);H.glow.scale.setScalar(.012*pu);H.halo.position.copy(p);H.halo.scale.setScalar(.045*pu);
+  H.glow.visible=H.halo.visible=true;
+}
+function gesture(H,closed,open,dt){
+  if(closed){if(!H.fist){H.fist=true;H.fistT=0}H.fistT+=dt;H.openT=-1}
+  else if(H.fist){
+    if(H.openT<0)H.openT=0;H.openT+=dt;
+    if(open){if(H.openT<.3&&H.fistT>.12)blast(H,Math.min(1,H.fistT/1.5));H.fist=false;H.openT=-1}
+    else if(H.openT>.4){H.fist=false;H.openT=-1}
+  }
+  if(H.fist&&H.fistT>.12){/* charge orb grows while you hold the fist */
+    const c=Math.min(1,H.fistT/1.5),pu=1+Math.sin(performance.now()*(.01+c*.03))*.15*c;
+    H.orb.position.copy(H.pc).addScaledVector(H.pn,.02);H.orb.scale.setScalar((.015+c*.045)*pu);
+    H.orb.material.opacity=.3+c*.4;H.orb.visible=true;
+  }
+}
+const RINGS=[],ringG=new THREE.TorusGeometry(1,.035,8,64),ZAX=new THREE.Vector3(0,0,1);
+function blast(H,c){
+  const o=H.pc,n=H.pn,B={ox:o.x,oy:o.y,oz:o.z,nx:n.x,ny:n.y,nz:n.z,t:0,f:0,pf:0,range:1+c*2.5,pw:5+c*16,c};
+  BLASTS.push(B);
+  for(let k=0;k<3;k++){
+    let r=RINGS.find(r=>!r.b);
+    if(!r){r={m:new THREE.Mesh(ringG,new THREE.MeshBasicMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide}))};scene.add(r.m);RINGS.push(r)}
+    r.b=B;r.delay=k*.07;r.m.material.color.setHex(H.col||0x19c9ff);r.m.quaternion.setFromUnitVectors(ZAX,n);r.m.visible=false;
+  }
+  thump(.4+c*.6);
+}
+const SPEED=7;
+function updateBlasts(dt){
+  for(let b=BLASTS.length-1;b>=0;b--){const B=BLASTS[b];B.pf=B.f;B.t+=dt;B.f=B.t*SPEED;if(B.pf>B.range)BLASTS.splice(b,1)}
+  for(const r of RINGS){
+    if(!r.b)continue;const B=r.b,f=(B.t-r.delay)*SPEED;
+    if(f>B.range){r.b=null;r.m.visible=false;continue}
+    if(f<=0){r.m.visible=false;continue}
+    r.m.position.set(B.ox+B.nx*f*.75,B.oy+B.ny*f*.75,B.oz+B.nz*f*.75);
+    r.m.scale.setScalar(.05+f*.8);r.m.material.opacity=.85*(1-f/B.range)*(1-r.delay*3);r.m.visible=true;
+  }
+}
 function updateHands(dt){
   for(const H of hands){
-    H.ok=false;H.jm.visible=H.bm.visible=H.fist.visible=false;
+    H.ok=false;H.jm.visible=H.bm.visible=H.fist.visible=H.glow.visible=H.halo.visible=H.orb.visible=false;
     if(!renderer.xr.isPresenting||!H.type)continue;
     if(H.type==='hand'){
       const js=H.hand.joints;let good=true;
@@ -348,8 +408,15 @@ function updateHands(dt){
       const jp=H.jp,jv=H.jv,jr=H.jr;
       /* pinch */
       const pd=Math.hypot(jp[12]-jp[27],jp[13]-jp[28],jp[14]-jp[29]);
-      if(H.pinch?pd>.045:pd<.022)H.pinch=!H.pinch;
-      if(H.pinch)ATT.push({x:(jp[12]+jp[27])/2,y:(jp[13]+jp[28])/2,z:(jp[14]+jp[29])/2});
+      /* fist: fingertips close to the wrist compared with hand size */
+      const hl=Math.hypot(jp[33]-jp[0],jp[34]-jp[1],jp[35]-jp[2])||.09;let td=0;
+      for(const k of [9,14,19,24])td+=Math.hypot(jp[k*3]-jp[0],jp[k*3+1]-jp[1],jp[k*3+2]-jp[2]);
+      const curl=td/4/hl;
+      H.pn.set(0,-1,0).applyQuaternion(H.wq);/* palm faces -Y of the wrist joint */
+      H.pc.set((jp[0]+jp[30])/2,(jp[1]+jp[31])/2,(jp[2]+jp[32])/2).addScaledVector(H.pn,.03);
+      if(curl<1.3)H.pinch=false;else if(H.pinch?pd>.045:pd<.022)H.pinch=!H.pinch;
+      if(H.pinch){H.pinchP.set((jp[12]+jp[27])/2,(jp[13]+jp[28])/2,(jp[14]+jp[29])/2);pinchPull(H)}
+      gesture(H,curl<1.25,curl>1.6,dt);
       /* colliders: each bone now and half a frame ago, so fast punches don't pass through */
       BONES.forEach(([a,b],n)=>{
         const r=(jr[a]+jr[b])*.5*1.25+.004,a3=a*3,b3=b*3;
@@ -371,7 +438,9 @@ function updateHands(dt){
       H.ok=true;const g=H.gp,v=H.gv;
       addSeg(g.x,g.y,g.z,g.x,g.y,g.z,v.x,v.y,v.z,v.x,v.y,v.z,.05);
       addSeg(g.x-v.x*dt*.5,g.y-v.y*dt*.5,g.z-v.z*dt*.5,g.x,g.y,g.z,v.x,v.y,v.z,v.x,v.y,v.z,.05);
-      if(H.trig)ATT.push({x:g.x,y:g.y,z:g.z});
+      H.pc.copy(g);H.pn.set(0,0,-1).applyQuaternion(H.ctrl.getWorldQuaternion(tq));
+      if(H.trig){H.pinchP.copy(g);H.pinch=true;pinchPull(H)}else H.pinch=false;
+      gesture(H,H.squeeze,!H.squeeze,dt);
       H.fist.position.copy(g);H.fist.visible=true;
     }
   }
@@ -401,7 +470,7 @@ function drawMenu(){
   const L='SPECTRAL',cols=['#ff2d6f','#ff7a00','#f5b800','#2fcf4a','#00b7ff','#3d5cff','#9b3dff','#ff2bd6'];
   mx.font='800 66px Rubik,sans-serif';mx.textBaseline='middle';let x=34;
   for(let i=0;i<8;i++){mx.fillStyle=cols[i];mx.fillText(L[i],x,64);x+=mx.measureText(L[i]).width+4}
-  mx.font='500 26px Rubik,sans-serif';mx.fillStyle='#a9a2bb';mx.textAlign='right';mx.fillText('Tap your wrist to close · '+fpsTxt,992,64);mx.textAlign='left';
+  mx.font='500 26px Rubik,sans-serif';mx.fillStyle='#a9a2bb';mx.textAlign='right';mx.fillText('Pinch: pull · Fist then open: blast · '+fpsTxt,992,64);mx.textAlign='left';
   BTN.forEach((b,i)=>{const X=bx(i%3),Y=by(i/3|0);rr(X,Y,bw,bh,26);mx.fillStyle=i===hover?'#3a3150':'#262033';mx.fill();
     mx.fillStyle='#a9a2bb';mx.font='500 28px Rubik,sans-serif';mx.fillText(b.l,X+26,Y+46);
     mx.fillStyle=ACC[i];mx.font='700 50px Rubik,sans-serif';mx.fillText(b.v(),X+26,Y+108)});
@@ -511,6 +580,7 @@ cv.addEventListener('pointermove',e=>{
 const up=e=>{ptrs.delete(e.pointerId);if(!ptrs.size){orbit=false;pushOn=false}};
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 cv.addEventListener('wheel',e=>{e.preventDefault();depth=Math.min(2.6,Math.max(.6,depth+e.deltaY*.001));if(pushOn)aim(e)},{passive:false});
+cv.addEventListener('dblclick',e=>{aim(e);const F={pc:pPos.clone(),pn:ray.ray.direction.clone(),col:0x8a5cff};blast(F,.7)});
 addEventListener('keydown',e=>{if(e.key==='ArrowLeft'){yaw-=.1;camPlace()}if(e.key==='ArrowRight'){yaw+=.1;camPlace()}});
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 
@@ -527,6 +597,7 @@ renderer.setAnimationLoop(()=>{
       addSeg(pPos.x,pPos.y,pPos.z,pPos.x,pPos.y,pPos.z,pVel.x,pVel.y,pVel.z,pVel.x,pVel.y,pVel.z,.075);
       addSeg(pPos.x-pVel.x*dt*.5,pPos.y-pVel.y*dt*.5,pPos.z-pVel.z*dt*.5,pPos.x,pPos.y,pPos.z,pVel.x,pVel.y,pVel.z,pVel.x,pVel.y,pVel.z,.075)}
   }
+  updateBlasts(dt);
   step(dt);
   if(hitE>25)thump(Math.min(1,hitE/400));
   sync();
