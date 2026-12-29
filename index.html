@@ -357,12 +357,12 @@ function mainPass(i,Pm,V,cam,vp,on,head){const VP=mm(Pm,V);gl.viewport(vp[0],vp[
 
 /* ---------- sound ---------- */
 let ac=null,nb=null;const audio=()=>{try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume();if(!nb){nb=ac.createBuffer(1,ac.sampleRate*.3,ac.sampleRate);const d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}}catch(e){}};
-function tap(kind,v,pan){if(!ac||!nb)return;const t=ac.currentTime,s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain(),p=ac.createStereoPanner?ac.createStereoPanner():null,o=ac.createOscillator(),og=ac.createGain();s.buffer=nb;const k=.92+Math.random()*.16;f.type='bandpass';f.frequency.value=[620,1500,900,2600][kind]*k;f.Q.value=kind==3?4:1.1;v=clamp(v,.08,1);g.gain.setValueAtTime(v*.55,t);g.gain.exponentialRampToValueAtTime(.001,t+(kind==0?.09:.06));o.frequency.setValueAtTime([150,330,240,700][kind]*k,t);o.frequency.exponentialRampToValueAtTime([60,170,130,500][kind],t+.08);og.gain.setValueAtTime(v*.4,t);og.gain.exponentialRampToValueAtTime(.001,t+.1);
+function tap(kind,v,pan){if(!ac||!nb)return;if(ac.state!='running')ac.resume();const t=ac.currentTime,s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain(),p=ac.createStereoPanner?ac.createStereoPanner():null,o=ac.createOscillator(),og=ac.createGain();s.buffer=nb;const k=.92+Math.random()*.16;f.type='bandpass';f.frequency.value=[620,1500,900,2600][kind]*k;f.Q.value=kind==3?4:1.1;v=clamp(v,.08,1);g.gain.setValueAtTime(v*.55,t);g.gain.exponentialRampToValueAtTime(.001,t+(kind==0?.09:.06));o.frequency.setValueAtTime([150,330,240,700][kind]*k,t);o.frequency.exponentialRampToValueAtTime([60,170,130,500][kind],t+.08);og.gain.setValueAtTime(v*.4,t);og.gain.exponentialRampToValueAtTime(.001,t+.1);
  const out=p||ac.destination;if(p){p.pan.value=pan;p.connect(ac.destination)}s.connect(f).connect(g).connect(out);o.connect(og).connect(out);s.start(t);s.stop(t+.2);o.start(t);o.stop(t+.12)}
 
 /* ---------- moving with your arms ---------- */
 const G=9.8,HR=.042,BALLS=[[0,.125],[-.29,.14],[-.52,.11]]; // head, chest, bottom
-const JUMP=()=>arm.set?1.14:1.2,rig={p:[0,0,0],yaw:0,v:[0,0,0],hist:[],last:null,ground:false,turn:true};
+const T={taps:0},JUMP=()=>arm.set?1.14:1.2,rig={p:[0,0,0],yaw:0,v:[0,0,0],hist:[],last:null,ground:false,turn:true};
 const hand=()=>({last:null,cur:[0,0,0],m:I4(),vis:null,touch:false,grab:null,curl:[.2,.2,.2],n:[0,1,0],al:0,tip:[0,0,0],f:0,kd:false});
 const hands=[hand(),hand()];
 function bodyMove(h,m){ // push the three body balls along m, sliding on what they hit
@@ -379,7 +379,7 @@ function locomote(head,H,dt){ // head = world position of the head; H[i] = {p,m,
   if(h.skip>0){h.skip-=dt;h.last=unstick(cur,HR);return}
   if(h.grab){h.last=mix(h.last,h.grab,.6);moves.push(sub(h.last,cur));own.push(true);touching[i]=true;return}
   const go=add(sub(cur,h.last),[0,-2*G*dt*dt,0]),r=cast(h.last,go,HR);
-  if(r.hit){const at=add(h.last,mul(go,r.t));moves.push(sub(h.touch?h.last:at,cur));own.push(false);touching[i]=true;if(!h.touch){const sp=len(go)/dt;tap(r.f==2?1:r.f==1?3:0,sp*.22,i?-.4:.4);buzz(i,clamp(sp*.16,.12,.8),28)}h.n=r.hit;h.f=r.f}});
+  if(r.hit){const at=add(h.last,mul(go,r.t));moves.push(sub(h.touch?h.last:at,cur));own.push(false);touching[i]=true;h.n=r.hit;h.f=r.f}});
  if(hands.some(h=>h.grab))moves=moves.filter((_,k)=>own[k]);
  if(moves.length)rig.v=[0,0,0];
  let m=[0,0,0];for(const q of moves)m=add(m,mul(q,1/moves.length));
@@ -390,8 +390,12 @@ function locomote(head,H,dt){ // head = world position of the head; H[i] = {p,m,
  rig.ground=!!(r.n&&r.n[1]>.5);
  hands.forEach((h,i)=>{const c=H[i];if(!c)return;const cur=add(c.p,shift);h.cur=cur;if(h.grab){h.touch=true;if(len(sub(cur,h.last))>.8)h.grab=null;return}
   if(h.skip>0){h.last=unstick(cur,HR);h.touch=false;return}
-  const go=sub(cur,h.last),q=cast(h.last,go,HR);if(q.hit){const at=add(h.last,mul(go,q.t)),rest=perp(mul(go,1-q.t),q.hit),s=cast(at,mul(rest,.04),HR);h.last=unstick(add(at,mul(rest,.04*s.t)),HR);touching[i]=true;h.n=q.hit}else h.last=unstick(cur,HR);
-  if(touching[i]&&len(sub(cur,h.last))>.75&&!cast(nh,sub(cur,nh),HR).hit){h.last=cur;touching[i]=false}h.touch=touching[i]});
+  const go=sub(cur,h.last),q=cast(h.last,go,HR);if(q.hit){const at=add(h.last,mul(go,q.t)),rest=perp(mul(go,1-q.t),q.hit),s=cast(at,mul(rest,.04),HR);h.last=unstick(add(at,mul(rest,.04*s.t)),HR);touching[i]=true;h.n=q.hit;h.f=q.f}else h.last=unstick(cur,HR);
+  if(touching[i]&&len(sub(cur,h.last))>.75&&!cast(nh,sub(cur,nh),HR).hit){h.last=cur;touching[i]=false}
+  // every new touch, however light, gives a tap and a buzz; harder hits are louder and stronger
+  const sp=h.pc?len(sub(cur,h.pc))/dt:0;h.pc=cur;
+  if(touching[i]){if(!h.touch&&(h.off==null||h.off>.06)){const k=clamp(sp/3.5,0,1);tap(h.f==2?1:h.f==1?3:0,.38+.62*k,i?-.4:.4);buzz(i,.4+.6*k,45+35*k);T.taps++}h.off=0}else h.off=(h.off||0)+dt;
+  h.touch=touching[i]});
  // the speed you had while pushing becomes your jump
  rig.hist.push([shift[0],shift[1],shift[2],dt]);while(rig.hist.length>1&&rig.hist.reduce((a,b)=>a+b[3],0)>.1)rig.hist.shift();
  if(touching[0]||touching[1]){let s=[0,0,0],T=0;for(const q of rig.hist){s=add(s,q);T+=q[3]}s=mul(s,1/T);const L=len(s);
@@ -410,7 +414,7 @@ function showHand(i,h,ori,dt,grip,trig){const s=i?-1:1;h.al+=((h.touch?1:0)-h.al
 
 /* ---------- VR ---------- */
 let xr=null,ref=null,layer=null,srcs=[null,null],lastT=0,fresh=true,snapReady=true,frameErr=0;
-const buzz=(i,a,ms)=>{try{const g=srcs[i]&&srcs[i].gamepad,h=g&&(g.hapticActuators&&g.hapticActuators[0]);h&&h.pulse&&h.pulse(a,ms)}catch(e){}};
+const buzz=(i,a,ms)=>{try{const g=srcs[i]&&srcs[i].gamepad,h=g&&(g.hapticActuators&&g.hapticActuators[0]);if(h&&h.pulse)h.pulse(a,ms);else if(g&&g.vibrationActuator)g.vibrationActuator.playEffect('dual-rumble',{duration:ms,strongMagnitude:a,weakMagnitude:a})}catch(e){}};
 function openKB(head,yaw){const f=[-Math.sin(yaw),0,-Math.cos(yaw)],p=add(head,mul(f,.5));const m=mm(rotAx([0,1,0],yaw),rotAx([1,0,0],-.38));m[12]=p[0];m[13]=Math.max(p[1]-.16,.36);m[14]=p[2];KB.M=m;KB.open=true;drawKB()}
 function poke(){hands.forEach((h,i)=>{ // press keys with a fingertip
   const near=len(sub(h.tip,cb.p))<.17||len(sub(h.last||h.tip,cb.p))<.17;if(near&&!h.cb&&!KB.open){tap(3,.8,0);buzz(i,.8,50);cb.t=1;openKB(rig.last,body.yaw)}h.cb=near;const bp=[-cb.p[0],cb.p[1],cb.p[2]],n2=len(sub(h.tip,bp))<.17||len(sub(h.last||h.tip,bp))<.17;if(n2&&!h.ab&&!KB.open&&!AC.open){tap(3,.8,0);buzz(i,.8,50);openAC(rig.last,body.yaw)}h.ab=n2;
@@ -476,6 +480,6 @@ function step(T,dt){
  shadows(tg);const on=mirrorPass(0,Pm,Vw,eye);gl.bindFramebuffer(gl.FRAMEBUFFER,null);clear();mainPass(0,Pm,Vw,eye,[0,0,cw,ch],on,true)}
 if(navigator.xr&&navigator.xr.isSessionSupported)navigator.xr.isSessionSupported('immersive-vr').then(ok=>{if(!ok)$('msg').textContent='Drag to spin your monkey. To play, open this in the Quest browser.'}).catch(()=>{$('msg').textContent='Drag to spin your monkey. VR may be blocked inside this page, so play from your GitHub link.'});else $('msg').textContent='Drag to spin your monkey. To play, open this in the Quest browser.';
 requestAnimationFrame(flat);
-window.SLUDGE={arm,AC,bones,RIG,mp,rig,hands,cam,step,Col,KB,body}; // handy for testing
+window.SLUDGE={taps:T,arm,AC,bones,RIG,mp,rig,hands,cam,step,Col,KB,body}; // handy for testing
 }
 </script></body></html>
