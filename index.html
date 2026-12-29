@@ -100,7 +100,7 @@ void main(){
   wool=mix(.80,mix(.34,1.12,t)*(.84+.32*h.z)*mix(1.,.8+.4*fb,far),lod)*(.86+.24*brush);a*=wool;
   n=normalize(n+vec3(f.x+(h.x-.5)*.5,0.,-f.y+(h.y-.5)*.5)*1.25*lod+vec3(brush-.5,0.,.3*(brush-.5))*.35);}`:''}
  ${tex?'':`int mt=int(vE.w*255.+.5);float shine=vE.x;
- if(mt>0&&mt<11){vec3 tn=abs(cross(dFdx(vT),dFdy(vT)));vec2 uv=tn.x>tn.y&&tn.x>tn.z?vT.yz:tn.y>tn.z?vT.xz:vT.xy;vec4 K=MS[mt];uv*=K.x;float L=float(mt-1);
+ if(mt>0&&mt<11){vec3 tn=abs(cross(dFdx(vT),dFdy(vT)))*vec3(1.,1.13,1.29);vec2 uv=tn.x>tn.y&&tn.x>tn.z?vT.yz:tn.y>tn.z?vT.xz:vT.xy;vec4 K=MS[mt];uv*=K.x;float L=float(mt-1);
   vec4 m1=texture(uD,vec3(uv,L)),m2=texture(uD,vec3(uv*.27+.37,L));a*=clamp(1.+(m1.r-.5)*2.1,.15,2.)*(.62+.76*m2.r);
   float tk=smoothstep(.12,.7,mt==4||mt==5?m1.g:m1.g*.6+m2.g*.6);a=mix(a,mt==8?a*vec3(.70,.58,.36):MC[mt]*(.45+1.1*m1.r),tk*(mt==8?.75:K.z));shine=max(shine*.6,K.w*(1.-tk*.7))*(.5+m1.r);
   if(mt==2||mt==3||mt==4||mt==5||mt==8||mt==10){float gr=smoothstep(.55,.02,w.y)*smoothstep(-.02,.0,w.y);a=mix(a,vec3(.075,.046,.028)*(.6+.8*m2.r),gr*(.25+.55*m2.g+.25*(1.-m1.r)));}
@@ -178,7 +178,7 @@ const icoCache={};function ico(d){if(icoCache[d])return icoCache[d];const t=(1+M
 
 /* ---------- the test yard ---------- */
 const W=new Shape(),C={grass:H(0x66703f,9),grass2:H(0x565f35,9),stone:H(0x8d8475,2),wood:H(0x6d4d35,3),wood2:H(0x8a6848,3),dark:H(0x33271f,3),cream:H(0xc4b494,10),orange:H(0x9a5a30,4),teal:H(0x4f6a66,4),slime:H(0x7d9440,8),leaf:H(0x4c5b32,9),leaf2:H(0x5f6e3e,9),rock:H(0x736c63,2),plum:H(0x40302c,4),white:hex(0xcfd4d6)};
-const VERSION='V0.11';
+const VERSION='V0.12';
 // everything stands in a ring and faces the middle. 0 degrees = the door, minus = left on the blueprint
 const spot=(deg,r)=>{const a=deg*Math.PI/180,m=rotAx([0,1,0],a+Math.PI);m[12]=Math.sin(a)*r;m[14]=Math.cos(a)*r;m.yaw=a+Math.PI;return m};
 const tilted=(M,p,x)=>{const m=mm(M,rotAx([1,0,0],x)),q=mp(M,p);m[12]=q[0];m[13]=q[1];m[14]=q[2];m.yaw=M.yaw;m.pit=x;return m};
@@ -310,12 +310,13 @@ function part(src,bone){const v=src.v,f=src.f;for(let i=0;i<src.c.length;i++){co
   if(l==1&&bone==19)col=mix(SKIN,[.70,.42,.40],clamp((m[1]+.02)*5,0,.4)+(m[2]<-.13?.12:0));if(l==1&&bone==null&&ua>.5)col=mix(SKIN,[.62,.40,.37],clamp((ua-.56)*3,0,.55));
   const tf=armT?p=>{const e=sub(mx(p,sg),RIG.sh);return[dot(e,RIG.ad)+3,e[2],dot(e,RIG.inn)]}:p=>[-p[1]+p[2]*.55,p[0]+1.7,p[2]+p[1]*.3];
   const at=mk.b.length;mk.tri(q[0],q[1],q[2],col,{mat:lm,tf,skin:1,ao:70+src.a[i]*1.87,j:.028,bone:[0,0,0,0]});for(let k=0;k<3;k++){const w=bone!=null?[bone,bone,0,0]:weights(q[k]);for(let j=0;j<4;j++)mk.b[at+k*4+j]=Math.round(w[j])}}}
-part(MONKEY.body);const bodyCount=mk.p.length/3;part(MONKEY.head,19);
+part(MONKEY.body);
 const EYEC=[RIG.eye[0]+.001,RIG.eye[1],-.0985],ER=.0345;
 function ribbon(a,col){for(let i=0;i+11<a.length;i+=6){const p=k=>[a[i+k]/1e4,a[i+k+1]/1e4,a[i+k+2]/1e4],o={bone:[19,19,0,0],j:0,ao:255};mk.tri(p(0),p(3),p(6),col,o);mk.tri(p(6),p(3),p(9),col,o)}}
 // fingernails
-[1,-1].forEach((s,e)=>RIG.f.forEach((g,j)=>{const a=mx(g[1],s),b=mx(g[2],s),d=norm(sub(b,a)),up=norm(perp(mul(mx(RIG.inn,s),-1),d)),z=cross(d,up),w=j<2?.0115:.0105,R=(j<2?.0165:.0148),P=(u,v,h)=>add(add(add(b,mul(d,u)),mul(z,v*w)),mul(up,R+h)),k=BI[e]+4+j*2,o={bone:[k,k,0,0],gloss:.5,j:.05,mat:0},c=hex(0x4a3431);
+[1,-1].forEach((s,e)=>RIG.f.forEach((g,j)=>{const a=mx(g[1],s),b=mx(g[2],s),d=norm(sub(b,a)),up=norm(perp(mul(mx(RIG.inn,s),-1),d)),z=cross(d,up),w=j<2?.0115:.0105,R=(j<2?.0165:.0148),P=(u,v,h)=>add(add(add(b,mul(d,u)),mul(z,v*w)),mul(up,R+h)),k=BI[e]+4+j*2,o={bone:[k,k,0,0],gloss:.8,j:.05,mat:0},c=hex(0x1f1819);
  const A=P(-.012,-.8,-.0015),B=P(-.012,.8,-.0015),D=P(.009,-1,-.0035),E=P(.009,1,-.0035),F=P(.0165,0,-.006),M0=P(-.013,0,.0012),M1=P(.008,0,.0008);mk.tri(A,M0,M1,c,o);mk.tri(A,M1,D,c,o);mk.tri(M0,B,E,c,o);mk.tri(M0,E,M1,c,o);mk.tri(D,M1,F,c,o);mk.tri(M1,E,F,c,o)}));
+const bodyCount=mk.p.length/3;part(MONKEY.head,19);
 ribbon(MONKEY.mouth,hex(0x3a1220));MONKEY.nose.forEach(n=>ribbon(n,hex(0x3a1220)));
 [1,-1].forEach((s,e)=>{const c=mx(EYEC,s),N=20,R=(a,t,r)=>{const u=t/N*6.2832;return add(c,[Math.sin(a)*Math.cos(u)*r,Math.sin(a)*Math.sin(u)*r,-Math.cos(a)*r])};
  const bands=[[0,.3,0x0b0e0a],[.3,.35,0x1c3a18],[.35,.5,0x6f9a3c],[.5,.66,0x568a35],[.66,.8,0x3a6b2c],[.8,.92,0x203f1e],[.92,1.7,0x14100f]];
@@ -437,7 +438,7 @@ const stP=pic(1100,600),bub=(()=>{const s=new Shape();for(let j=0;j<6;j++)for(le
 function drawStash(){const x=stP.x;const g=x.createLinearGradient(0,0,0,600);g.addColorStop(0,'#3b5a7e');g.addColorStop(1,'#243c5a');x.fillStyle=g;x.fillRect(0,0,1100,600);boxy(x,8,8,782,66,'#d8c8a4');say(x,'STORAGE',150,43,48,260);say(x,'0 / 60',760,43,42,200,ink,'right');x.fillStyle='rgba(255,255,255,.12)';for(let j=0;j<6;j++)for(let i=0;i<10;i++){x.beginPath();x.arc(i*76+62,j*84+118,33,0,7);x.fill()}
  x.fillStyle='#d8c8a4';x.fillRect(792,0,308,600);x.fillStyle=ink;x.fillRect(788,0,10,600);boxy(x,846,52,198,196,'#a9b6ba');say(x,'EMPTY',945,290,50,270);lines(x,'Your items will float in the bubbles here.',820,340,30,260,38);boxy(x,836,470,218,96,'#5c7540',10);say(x,'EXTRACT',945,521,44,196,'#ece0c2');x.lineWidth=12;x.strokeStyle=ink;x.strokeRect(4,4,1092,592);age(x,.85);stP.up()}
 // the update board: add a line here with every version (never mention secrets)
-const NOTES=[['V0.11',['A new loading screen, deep in a dark forest','Something is watching you from behind the trees']],['V0.09',['A silver screen on your left hand shows health and money','You ragdoll when you die']],['V0.08',['Your name floats above your head']],['V0.06',['Realistic colors and surfaces are back','The detailed Sludge Monkey is back too']],['V0.03',['A real wool rug on the floor']],['V0.02',['The mound! Shops, stash, pipe, map and this board']],['V0.01',['The Sludge Monkey, computer and mirror']]];
+const NOTES=[['V0.12',['Black nails on your own hands','The hand screen now sits right like a watch']],['V0.11',['A new loading screen, deep in a dark forest','Something is watching you from behind the trees']],['V0.09',['A silver screen on your left hand shows health and money','You ragdoll when you die']],['V0.08',['Your name floats above your head']],['V0.06',['Realistic colors and surfaces are back','The detailed Sludge Monkey is back too']],['V0.03',['A real wool rug on the floor']],['V0.02',['The mound! Shops, stash, pipe, map and this board']],['V0.01',['The Sludge Monkey, computer and mirror']]];
 const upd=pic(1024,702),mapP=pic(1024,702),carpet=pic(2048,2048);
 function drawUpd(){const x=upd.x;x.fillStyle='#d8c8a4';x.fillRect(0,0,1024,702);x.fillStyle='#5c7540';x.fillRect(0,0,1024,112);say(x,'UPDATE BOARD',512,62,70,900,'#ece0c2');let y=166;for(const[v,l]of NOTES){if(y>590)break;say(x,v,44,y,54,300,'#8f3428','left');y+=56;for(const t of l){if(y>655)break;x.fillStyle='#5c7540';x.beginPath();x.arc(62,y-2,9,0,7);x.fill();y=lines(x,t,88,y,36,880,42)+4}y+=20}age(x,1);upd.up()}
 const mapXY=p=>[606+p[0]*15.5,360+(p[2]-6)*15.5]; // metres to map pixels, door at the bottom like the blueprint
@@ -512,10 +513,19 @@ function pose(head,hands,vel,dt){
 }
 /* ---------- health and the screen on the back of the left hand ---------- */
 const life={hp:100,rest:9,red:0,black:0,shown:'',t:0,dead:null};
-const HS={pic:pic(512,512),M:(()=>{const up=mx(RIG.ad,-1),n=norm(mul(mx(RIG.inn,-1),-1)),x=norm(cross(up,n));return frame(x,up,n,add(mx(RIG.wr,-1),add(mul(up,.05),mul(n,.0175))))})()};
+// worn like a watch: the words run along your hand toward the fingers, and the face leans a little toward your thumb, so toward you
+const HS={pic:pic(512,512),M:(()=>{const x=norm(mx(RIG.ad,-1)),n=norm(mul(mx(RIG.inn,-1),-1)),z=[0,0,1],t=.16,c=Math.cos(t),s=Math.sin(t);return frame(x,add(mul(z,c),mul(n,s)),sub(mul(n,c),mul(z,s)),add(mx(RIG.wr,-1),add(mul(x,.054),mul(n,.0192))))})()};
 {const s=new Shape(),pt=(q,z,i)=>{const t=(i+.5)/8*6.28319;return[Math.cos(t)*q/Math.cos(Math.PI/8),Math.sin(t)*q/Math.cos(Math.PI/8),z]},ring=(a,za,b,zb,o)=>{for(let i=0;i<8;i++){s.tri(pt(a,za,i),pt(a,za,i+1),pt(b,zb,i+1),o.c,o);s.tri(pt(a,za,i),pt(b,zb,i+1),pt(b,zb,i),o.c,o)}};
- const si={c:hex(0xf2f4f6),mat:11,j:.02},sk={c:H(0x8a4452,7),mat:7,skin:1,j:.04};ring(.044,-.004,.0385,.0035,sk); // skin healed up around the rim
- ring(.0385,0,.0385,.0085,si);ring(.0385,.0085,.0355,.0112,si);ring(.0355,.0112,.0325,.0112,si);ring(.0325,.0112,.0298,.0082,si);for(let i=0;i<8;i++){const p=pt(.0362,.0106,i);s.ico([p[0]*.965,p[1]*.965,.0112],[.0017,.0017,.0011],0,0,si.c,{mat:11})}HS.rim=new Mesh(s);
+ const si={c:hex(0xf2f4f6),mat:11,j:.02};
+ // measure the real hand under the case, all the way around, and let the skin grow up against the silver
+ const I=rinv(HS.M),V=[];for(let i=0;i<MONKEY.body.v.length;i+=3)V.push(mp(I,[MONKEY.body.v[i]/1e4,MONKEY.body.v[i+1]/1e4,MONKEY.body.v[i+2]/1e4]));const F=MONKEY.body.f,T=[];for(let i=0;i<F.length;i+=3){const t=[V[F[i]],V[F[i+1]],V[F[i+2]]];if(t.some(p=>Math.hypot(p[0],p[1])<.09&&Math.abs(p[2])<.07))T.push(t)}
+ const top=(x,y)=>{let h=null;for(const[a,b,c]of T){const d=(b[1]-c[1])*(a[0]-c[0])+(c[0]-b[0])*(a[1]-c[1]);if(Math.abs(d)<1e-12)continue;const u=((b[1]-c[1])*(x-c[0])+(c[0]-b[0])*(y-c[1]))/d,v=((c[1]-a[1])*(x-c[0])+(a[0]-c[0])*(y-c[1]))/d,w=1-u-v;if(u<0||v<0||w<0)continue;const z=u*a[2]+v*b[2]+w*c[2];if(h==null||z>h)h=z}return h};
+ const N=32,skin=[[],[],[]],at=(q,j)=>{const t=j/N*6.28319,o=((t+Math.PI/8)%(Math.PI/4))-Math.PI/8;return[Math.cos(t)*q/Math.cos(Math.abs(o)),Math.sin(t)*q/Math.cos(Math.abs(o))]};HS.fit=[];
+ for(let j=0;j<N;j++){const A=at(.0383,j),B=at(.0412,j),D=at(.0462,j),a=top(...A),b=top(...B),d=top(...D),za=clamp((a??-.016)+.0035,-.014,.005),zd=d==null||d<-.03?null:d;skin[0].push([...A,za]);skin[1].push([...B,clamp(Math.max((b??-.02)+.0022,za-.006),-.02,.0045)]);skin[2].push(zd==null?[...at(.0405,j),za-.016]:[...D,zd-.003]);HS.fit.push(a)}
+ const so={mat:7,skin:1,j:.03,ao:235},col=H(0xc98a80,7);for(let j=0;j<N;j++){const k=(j+1)%N;for(const q of[0,1]){s.tri(skin[q+1][j],skin[q+1][k],skin[q][k],SKIN,so);s.tri(skin[q+1][j],skin[q][k],skin[q][j],SKIN,so)}}
+ // solid silver case: it goes deep into the hand and is closed at the bottom, so there is never a hole to look through
+ ring(.031,-.0235,.0385,-.012,si);ring(.0385,-.012,.0385,.0085,si);for(let i=0;i<8;i++)s.tri([0,0,-.0235],pt(.031,-.0235,i+1),pt(.031,-.0235,i),si.c,si);
+ ring(.0385,.0085,.0355,.0112,si);ring(.0355,.0112,.0325,.0112,si);ring(.0325,.0112,.0298,.0082,si);for(let i=0;i<8;i++){const p=pt(.0362,.0106,i);s.ico([p[0]*.965,p[1]*.965,.0112],[.0017,.0017,.0011],0,0,si.c,{mat:11})}HS.rim=new Mesh(s);
  const p=[],u=[],c=[],e=[];for(let i=0;i<8;i++)for(const q of[[0,0,.0086],pt(.0302,.0084,i),pt(.0302,.0084,i+1)]){p.push(...q);u.push(q[0]/.066+.5,q[1]/.066+.5);c.push(255,255,255,255);e.push(20,200,0,0)}HS.scr=new Mesh({p,u,c,e})}
 function drawHand(){const x=HS.pic.x,hp=Math.ceil(life.hp),inf=dev.health,low=!inf&&hp<=30,G1=low?'#ffb08a':'#9dffbe',G2=low?'#c2603c':'#4fbf7f',g=x.createRadialGradient(256,240,30,256,256,300);g.addColorStop(0,low?'#4a2316':'#14432d');g.addColorStop(1,low?'#1f0d08':'#081d13');x.fillStyle=g;x.fillRect(0,0,512,512);
  x.fillStyle=G1;x.beginPath();x.moveTo(134,212);x.bezierCurveTo(60,160,66,92,106,90);x.bezierCurveTo(124,89,134,104,134,114);x.bezierCurveTo(134,104,146,89,164,90);x.bezierCurveTo(204,92,208,160,134,212);x.fill();
@@ -621,7 +631,7 @@ ${NCOL}
 void main(){vec3 w=vR+uCam,n=normalize(cross(dFdx(vR),dFdy(vR)));if(dot(n,vR)>0.)n=-n;vec3 v=normalize(-vR),a=vC.rgb;float D=length(vR);
  if(vE.y>.5){o=vec4(tone(a*uEm)*uFade,1.);return;}
  int mt=int(vE.w*255.+.5);
- if(mt>0&&D<14.){vec3 tn=abs(cross(dFdx(vT),dFdy(vT)));vec2 uv=(tn.x>tn.y&&tn.x>tn.z?vT.yz:tn.y>tn.z?vT.xz:vT.xy)*(mt==3?.8:mt>5?2.4:.7);float L=float(mt-1);vec4 m1=texture(uD,vec3(uv,L)),m2=texture(uD,vec3(uv*.27+.37,L));
+ if(mt>0&&D<14.){vec3 tn=abs(cross(dFdx(vT),dFdy(vT)))*vec3(1.,1.13,1.29);vec2 uv=(tn.x>tn.y&&tn.x>tn.z?vT.yz:tn.y>tn.z?vT.xz:vT.xy)*(mt==3?.8:mt>5?2.4:.7);float L=float(mt-1);vec4 m1=texture(uD,vec3(uv,L)),m2=texture(uD,vec3(uv*.27+.37,L));
   a*=clamp(1.+(m1.r-.5)*2.4,.1,2.2)*(.55+.9*m2.r);vec2 b=(m1.ba*2.-1.)*(mt==3?1.1:mt==1?.42:.7);vec3 p1=dFdx(vR),p2=dFdy(vR);vec2 u1=dFdx(uv),u2=dFdy(uv);vec3 q2=cross(p2,n),q1=cross(n,p1),T=q2*u1.x+q1*u2.x,B=q2*u1.y+q1*u2.y;n=normalize(n+(T*b.x+B*b.y)*inversesqrt(max(max(dot(T,T),dot(B,B)),1e-20))*(1.-smoothstep(4.,12.,D)));}
  // the glowing square lights up the closest trees; the moon comes from deep in the woods, behind everything
  vec3 L=vec3(0.,1.35,-3.6)-w;float d2=dot(L,L);vec3 c=a*vec3(.62,.86,1.2)*uGlow*2.3*max((dot(n,L)/sqrt(d2)+.3)/1.3,0.)/(.7+d2*.55)*mix(.35,1.,vC.a);
@@ -906,6 +916,6 @@ function step(T,dt){
  if(PC.down&&(PC.t-=dt)<0){PC.down=null;drawKeys()}for(const S of SHOPS)if(S.down&&(S.t-=dt)<0){S.down=null;drawShop(S)}
  lifeTick(dt);life.black=Math.max(0,life.black-dt*1.6);shadows(eye);const on=mirrorPass(0,Pm,Vw,eye);gl.bindFramebuffer(gl.FRAMEBUFFER,null);clear();mainPass(0,Pm,Vw,eye,[0,0,cw,ch],on,false)}
 $('ver').textContent=VERSION;drawTech();setMode('start');requestAnimationFrame(flat);
-window.SLUDGE={name:()=>myName,LOAD,WK,WOODS,SPOT,lights,scareOn,setMode,setName,mode:()=>mode,drawForest,life,hurt,die,HS,tris:W.fl.length+mk.fl.length,PCB:_pc,STASH,UPD,MAP,PIPE,mm,PC,SHOPS,MIR,cb,cash:()=>cash,DM,CR,dev,SET,setZ:z=>{Z=Zt=z},getZ:()=>Z,rigM,taps:T,arm,AC,bones,RIG,mp,rig,hands,cam,step,Col,KB,body}; // handy for testing
+window.SLUDGE={MIR,mainPass,HS,bones,mm,rinv,persp,name:()=>myName,LOAD,WK,WOODS,SPOT,lights,scareOn,setMode,setName,mode:()=>mode,drawForest,life,hurt,die,HS,tris:W.fl.length+mk.fl.length,PCB:_pc,STASH,UPD,MAP,PIPE,mm,PC,SHOPS,MIR,cb,cash:()=>cash,DM,CR,dev,SET,setZ:z=>{Z=Zt=z},getZ:()=>Z,rigM,taps:T,arm,AC,bones,RIG,mp,rig,hands,cam,step,Col,KB,body}; // handy for testing
 }
 </script></body></html>
