@@ -268,10 +268,26 @@ function drawKB(){const x=KB.pic.x;x.clearRect(0,0,1024,640);x.fillStyle='#33162
  x.textAlign='center';for(const k of KB.keys){x.fillStyle=KB.down==k?'#fff':k.k=='DONE'?'#9be23a':k.k.length>1?'#ffb3bd':'#fff6ee';rrect(x,k.x-k.w/2,k.y-k.h/2,k.w,k.h,18);x.fill();x.fillStyle='#33162b';x.font=`400 ${k.k.length>1?40:52}px "Titan One",system-ui,sans-serif`;x.fillText(k.k,k.x,k.y+3)}KB.pic.up()}
 function setName(n,from){myName=clean(n);try{localStorage.setItem('sludge-name',myName)}catch(e){}if(from!='input')$('name').value=myName;drawTag();if(KB.open)drawKB()}
 drawTag();drawSigns();drawKB();$('name').value=myName;
-if(document.fonts)Promise.all(['400 60px "Titan One"','400 60px "Permanent Marker"'].map(f=>document.fonts.load(f))).then(()=>{drawTag();drawSigns();drawKB()}).catch(()=>{});
-// "change name" button by the mirror
-const cb={p:[2.35,.72,-2.65],r:.13,t:0,pic:pic(256,128),q:quad(.5,.25)};{const s=new Shape();s.ico([0,0,0],[.12,.12,.07],2,0,C.slime,{gloss:.6,glow:.15});cb.m=new Mesh(s);const x=cb.pic.x;const d=()=>{x.fillStyle='#fff6ee';x.fillRect(0,0,256,128);x.fillStyle='#33162b';x.textAlign='center';x.textBaseline='middle';x.font='400 46px "Titan One",system-ui,sans-serif';x.fillText('CHANGE',128,40,240);x.fillText('NAME',128,92,240);cb.pic.up()};d();document.fonts&&document.fonts.ready.then(d)}
-{const s=new Shape();s.cyl([2.35,0,-2.76],[2.35,1.0,-2.76],.06,.06,7,C.dark);s.box([2.35,.86,-2.73],[.56,.6,.07],C.wood2,{bev:.02});cb.post=new Mesh(s)}
+if(document.fonts)Promise.all(['400 60px "Titan One"','400 60px "Permanent Marker"'].map(f=>document.fonts.load(f))).then(()=>{drawTag();drawSigns();drawKB();drawAC()}).catch(()=>{});
+// arm check: hold both arms straight out and the monkey's arms are built to your length
+const AC={open:false,M:I4(),pic:pic(1024,560),q:quad(.86,.47,[0,0,1,1],.5),d:[0,0],dir:[[0,0,0],[0,0,0]],old:[0,0],t:0,max:[0,0],shown:-1,done:0};
+function drawAC(){const x=AC.pic.x;x.clearRect(0,0,1024,560);x.fillStyle='#33162b';rrect(x,0,0,1024,560,44);x.fill();x.fillStyle='#fff6ee';rrect(x,22,22,980,516,30);x.fill();x.textAlign='center';x.textBaseline='middle';x.fillStyle='#33162b';x.font='400 84px "Titan One",system-ui,sans-serif';
+ if(AC.done>0){x.fillText('Arms matched!',512,190,900);x.font='400 62px "Titan One",system-ui,sans-serif';x.fillStyle='#d32a5c';x.fillText('His reach is your reach now',512,330,900)}
+ else{x.fillText('Arm check',512,112,900);x.font='800 54px Nunito,system-ui,sans-serif';x.fillText('Hold both arms straight out',512,226,900);x.fillText('in front of you. Lock your elbows.',512,296,900);x.fillStyle='#e8d5cd';rrect(x,112,376,800,84,42);x.fill();const k=AC.shown/10;if(k>0){x.fillStyle='#7cc526';rrect(x,112,376,Math.max(84,800*k),84,42);x.fill()}x.fillStyle='#33162b';x.font='800 42px Nunito,system-ui,sans-serif';x.fillText(k>0?'Hold still':'Waiting for your arms',512,420,760)}AC.pic.up()}
+function openAC(head,yaw){const f=[-Math.sin(yaw),0,-Math.cos(yaw)],p=add(head,mul(f,1.25)),m=rotAx([0,1,0],yaw);m[12]=p[0];m[13]=p[1]+.17;m[14]=p[2];AC.M=m;AC.at=head;AC.f=f;AC.open=true;AC.t=0;AC.done=0;AC.max=[0,0];AC.shown=0;drawAC()}
+function armCheck(dt,H,head){
+ // measured with bent elbows? when you really reach further for a moment, his arms quietly grow to fit
+ if(arm.set&&!AC.open&&Math.abs(body.lean[0])<.12&&Math.abs(body.lean[1])<.1){let D=0;for(let i=0;i<2;i++)if(H[i]&&Math.abs(AC.d[i]-AC.old[i])/dt<.4&&AC.dir[i][1]>-.35&&AC.dir[i][1]<.5)D=Math.max(D,AC.d[i]);AC.old=[...AC.d];
+  D=Math.min(D*1.045,ARMMAX);if(D>arm.L*1.01){if((AC.g=(AC.g||0)+dt)>.4)setArm(arm.L+Math.min(D-arm.L,.06*dt))}else AC.g=0}
+ if(!AC.open)return;if(AC.done>0){if((AC.done-=dt)<=0){AC.open=false}return}
+ if(len(sub(head,AC.at))>2.5){AC.open=false;return} // walked off: keep the arms he has
+ const f=[-Math.sin(body.yaw),0,-Math.cos(body.yaw)];let ok=true;for(let i=0;i<2;i++){const v=Math.abs(AC.d[i]-AC.old[i])/dt;AC.old[i]=AC.d[i];if(!H[i]||AC.d[i]<.36||dot(AC.dir[i],f)<.8||v>.22)ok=false}
+ if(ok&&Math.abs(AC.d[0]-AC.d[1])<.1){AC.t+=dt;AC.max=AC.max.map((m,i)=>Math.max(m,AC.d[i]))}else{AC.t=Math.max(0,AC.t-dt*3);if(!AC.t)AC.max=[0,0]}
+ const k=Math.min(10,Math.floor(AC.t/1.3*10));if(k!=AC.shown){if(k>AC.shown)for(const i of[0,1])buzz(i,.12+.03*k,18);AC.shown=k;drawAC()}
+ if(AC.t>=1.3){setArm((AC.max[0]+AC.max[1])/2*1.05);AC.done=2.2;drawAC();tap(3,1,0);buzz(0,.9,120);buzz(1,.9,120)}}
+// "change name" and "measure arms" buttons by the mirror
+const cb={p:[2.35,.72,-2.65],r:.13,t:0,pic:pic(256,128),q:quad(.5,.25)};{const s=new Shape();s.ico([0,0,0],[.12,.12,.07],2,0,C.slime,{gloss:.6,glow:.15});cb.m=new Mesh(s);const x=cb.pic.x;const ax=(cb.pic2=pic(256,128)).x;const d=()=>{ax.fillStyle='#fff6ee';ax.fillRect(0,0,256,128);ax.fillStyle='#33162b';ax.textAlign='center';ax.textBaseline='middle';ax.font='400 46px "Titan One",system-ui,sans-serif';ax.fillText('MEASURE',128,40,240);ax.fillText('ARMS',128,92,240);cb.pic2.up();x.fillStyle='#fff6ee';x.fillRect(0,0,256,128);x.fillStyle='#33162b';x.textAlign='center';x.textBaseline='middle';x.font='400 46px "Titan One",system-ui,sans-serif';x.fillText('CHANGE',128,40,240);x.fillText('NAME',128,92,240);cb.pic.up()};d();document.fonts&&document.fonts.ready.then(d)}
+{const s=new Shape();s.cyl([2.35,0,-2.76],[2.35,1.0,-2.76],.06,.06,7,C.dark);s.box([2.35,.86,-2.73],[.56,.6,.07],C.wood2,{bev:.02});s.cyl([-2.35,0,-2.76],[-2.35,1.0,-2.76],.06,.06,7,C.dark);s.box([-2.35,.86,-2.73],[.56,.6,.07],C.wood2,{bev:.02});cb.post=new Mesh(s)}
 
 /* ---------- posing: turns head + hand positions into a full monkey ---------- */
 // hands[0] = right, hands[1] = left. hand.m axes: x = fingers, y = thumb side, origin = wrist
@@ -280,18 +296,23 @@ const bindH=[1,-1].map(s=>{const d=mx(RIG.ad,s),t=[0,0,-1];return frame(d,t,cros
 const seg=(o,d,y)=>{y=norm(perp(y,d));return frame(d,y,cross(d,y),o)};
 const bindU=[1,-1].map(s=>rinv(seg(mx(RIG.sh,s),mx(RIG.ad,s),[0,0,-1]))),bindF=[1,-1].map(s=>rinv(seg(mx(RIG.el,s),mx(RIG.ad,s),[0,0,-1])));
 const NECK=[0,-.115,.03];
+// arm.L = shoulder to wrist in metres. Measured from the player, kept inside fair limits, then never changes while playing
+const ARM0=.535,ARMMIN=.42,ARMMAX=.78,arm={L:ARM0,set:false};
+function setArm(L){arm.L=clamp(L,ARMMIN,ARMMAX);arm.set=true;try{localStorage.setItem('sludge-arm',arm.L.toFixed(3))}catch(e){}}
+try{const v=parseFloat(localStorage.getItem('sludge-arm'));if(v>=ARMMIN&&v<=ARMMAX){arm.L=v;arm.set=true}}catch(e){}
+const scX=k=>[k,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1];
 function pose(head,hands,vel,dt){
  bones[19]=head;const f=md(head,[0,0,-1]),u=md(head,[0,1,0]);let hy=Math.abs(f[1])>.9?Math.atan2(-u[0]*Math.sign(-f[1]),-u[2]*Math.sign(-f[1])):Math.atan2(-f[0],-f[2]);
  let dy=hy-body.yaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));body.yaw+=dy*ease(Math.abs(dy)>.9?16:7,dt);
  const Y=rotAx([0,1,0],body.yaw),lv=md(rinv(Y),vel);body.lean[0]+=(clamp(lv[2]*.05+Math.asin(clamp(-f[1],-1,1))*.16,-.45,.45)-body.lean[0])*ease(6,dt);body.lean[1]+=(clamp(-lv[0]*.05,-.35,.35)-body.lean[1])*ease(6,dt);
  const nk=mp(head,NECK),T=mm(mm(Y,rotAx([1,0,0],-body.lean[0])),rotAx([0,0,1],-body.lean[1])),o=md(T,NECK);T[12]=nk[0]-o[0];T[13]=nk[1]-o[1];T[14]=nk[2]-o[2];bones[0]=T;
- for(let i=0;i<2;i++){const s=i?-1:1,h=hands[i],b=BI[i],S=mp(T,mx(RIG.sh,s));let w=[h.m[12],h.m[13],h.m[14]],d=sub(w,S),D=len(d);const l1=.27,l2=.265,mxr=(l1+l2)*.995;d=norm(d);
+ for(let i=0;i<2;i++){const s=i?-1:1,h=hands[i],b=BI[i],S=mp(T,mx(RIG.sh,s));let w=[h.m[12],h.m[13],h.m[14]],d=sub(w,S),D=len(d);const ak=arm.L/ARM0,l1=.27*ak,l2=.265*ak,mxr=(l1+l2)*.995;d=norm(d);
   if(D>mxr){w=add(S,mul(d,mxr));h.m[12]=w[0];h.m[13]=w[1];h.m[14]=w[2];D=mxr}D=Math.max(D,.08); // arm bones never change length
   // elbows drift out, back and a little down, like a real ape's
   let pl=md(T,[s*.75,-.35,.62]);const hx=[h.m[0],h.m[1],h.m[2]];pl=add(pl,mul(hx,-.35));pl=norm(perp(pl,d));body.elbow[i]=body.elbow[i]?norm(mix(body.elbow[i],pl,ease(18,dt))):pl;pl=norm(perp(body.elbow[i],d));
   const ca=clamp((l1*l1+D*D-l2*l2)/(2*l1*D),-1,1),sa=Math.sqrt(1-ca*ca),E=add(S,add(mul(d,l1*ca),mul(pl,l1*sa))),d1=norm(sub(E,S)),d2=norm(sub(w,E)),fl=mul(pl,-1);
   const th=[h.m[4],h.m[5],h.m[6]],y1=perp(fl,d1),y2=norm(perp(len(perp(fl,d2))>.05?fl:d,d2)),t2=norm(perp(th,d2)),cy=dot(t2,y2)>-.6?norm(add(y2,mul(t2,.9))):norm(add(y2,mul(cross(d2,y2),dot(cross(d2,y2),t2)>0?1:-1)));
-  bones[b]=mm(seg(S,d1,len(y1)>.03?y1:d),bindU[i]);bones[b+1]=mm(seg(E,d2,cy),bindF[i]);bones[b+2]=mm(h.m,bindHi[i]);
+  bones[b]=mm(mm(seg(S,d1,len(y1)>.03?y1:d),scX(ak)),bindU[i]);bones[b+1]=mm(mm(seg(E,d2,cy),scX(ak)),bindF[i]);bones[b+2]=mm(h.m,bindHi[i]);
   const inn=mx(RIG.inn,s);RIG.f.forEach((g,j)=>{const a=mx(g[0],s),m=mx(g[1],s),e=mx(g[2],s),c=h.curl[j],n1=j==2?norm(add(mul(inn,.75),mul(mx(RIG.ad,s),.45))):inn,ax=norm(cross(norm(sub(m,a)),n1)),ax2=norm(cross(norm(sub(e,m)),n1));
    const A=mm(bones[b+2],rotAx(ax,c*(j==2?.75:1.35)-.12,a));bones[b+3+j*2]=A;bones[b+4+j*2]=mm(A,rotAx(ax2,c*(j==2?.8:1.5),m))});
   h.tip=mp(bones[b+4],mx(RIG.f[0][2],s))}
@@ -315,11 +336,12 @@ function use(p,VP,cam,clip){gl.useProgram(p.p);const u=p.u;gl.uniformMatrix4fv(u
 const cbM=()=>{const m=I4();m[12]=cb.p[0];m[13]=cb.p[1];m[14]=cb.p[2]-cb.t*.05;return m},cbL=(()=>{const m=I4();m[12]=2.35;m[13]=1.0;m[14]=-2.69;return m})();
 function scene(VP,cam,clip,head,flip){
  gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,shTex);gl.activeTexture(gl.TEXTURE0);
- let u=use(P.solid,VP,cam,clip);world.draw();cb.post.draw();gl.uniformMatrix4fv(u.uM,false,cbM());cb.m.draw();const tm=mm(bones[0],TM);gl.uniformMatrix4fv(u.uM,false,tm);tag.back.draw();
+ let u=use(P.solid,VP,cam,clip);world.draw();cb.post.draw();{const m=cbM();gl.uniformMatrix4fv(u.uM,false,m);cb.m.draw();m[12]=-m[12];gl.uniformMatrix4fv(u.uM,false,m);cb.m.draw()}const tm=mm(bones[0],TM);gl.uniformMatrix4fv(u.uM,false,tm);tag.back.draw();
  use(P.skin,VP,cam,clip);monkey.draw(head?undefined:bodyCount);
  u=use(P.tex,VP,cam,clip);gl.bindTexture(gl.TEXTURE_2D,tag.t);gl.uniform1f(u.uFlip,flip?1:0);gl.uniformMatrix4fv(u.uM,false,tm);tagQ.draw();gl.uniform1f(u.uFlip,0);
  gl.bindTexture(gl.TEXTURE_2D,sg.t);signs.forEach((s,i)=>{const m=rotAx([0,1,0],s.yaw);m[12]=s.x;m[13]=s.y;m[14]=s.z;gl.uniformMatrix4fv(u.uM,false,m);signQ[i].draw()});
- gl.bindTexture(gl.TEXTURE_2D,cb.pic.t);gl.uniformMatrix4fv(u.uM,false,cbL);cb.q.draw();
+ gl.bindTexture(gl.TEXTURE_2D,cb.pic.t);gl.uniformMatrix4fv(u.uM,false,cbL);cb.q.draw();gl.bindTexture(gl.TEXTURE_2D,cb.pic2.t);{const m=[...cbL];m[12]=-m[12];gl.uniformMatrix4fv(u.uM,false,m)}cb.q.draw();
+ if(AC.open&&!flip){gl.bindTexture(gl.TEXTURE_2D,AC.pic.t);gl.uniformMatrix4fv(u.uM,false,AC.M);AC.q.draw()}
  if(KB.open&&!flip){gl.bindTexture(gl.TEXTURE_2D,KB.pic.t);gl.uniformMatrix4fv(u.uM,false,KB.M);KB.q.draw()}
  use(P.sky,VP,cam);gl.depthFunc(gl.LEQUAL);sky.draw()}
 function shadows(at){boneA.set(bones.flat());const E=15,z=SUN,x=norm(cross([0,1,0],z)),y=cross(z,x),st=2*E/SMS,cx=Math.round(dot(at,x)/st)*st,cy=Math.round(dot(at,y)/st)*st,cz=dot(at,z);
@@ -340,7 +362,7 @@ function tap(kind,v,pan){if(!ac||!nb)return;const t=ac.currentTime,s=ac.createBu
 
 /* ---------- moving with your arms ---------- */
 const G=9.8,HR=.042,BALLS=[[0,.125],[-.29,.14],[-.52,.11]]; // head, chest, bottom
-const JUMP=1.2,rig={p:[0,0,0],yaw:0,v:[0,0,0],hist:[],last:null,ground:false,turn:true};
+const JUMP=()=>arm.set?1.14:1.2,rig={p:[0,0,0],yaw:0,v:[0,0,0],hist:[],last:null,ground:false,turn:true};
 const hand=()=>({last:null,cur:[0,0,0],m:I4(),vis:null,touch:false,grab:null,curl:[.2,.2,.2],n:[0,1,0],al:0,tip:[0,0,0],f:0,kd:false});
 const hands=[hand(),hand()];
 function bodyMove(h,m){ // push the three body balls along m, sliding on what they hit
@@ -375,8 +397,8 @@ function locomote(head,H,dt){ // head = world position of the head; H[i] = {p,m,
  if(touching[0]||touching[1]){let s=[0,0,0],T=0;for(const q of rig.hist){s=add(s,q);T+=q[3]}s=mul(s,1/T);const L=len(s);
   // near full arm length, launch with your real push speed, because the arm itself can't follow any further
   let P=[0,0,0],n=0;hands.forEach((h,i)=>{if(touching[i]&&!h.grab&&H[i]&&H[i].ext&&h.rv&&dot(h.rv,h.n)>-.25*len(h.rv)){P=add(P,h.rv);n++}});const pk=n?len(P)/n:0;
-  if(pk>1.1&&pk>L){rig.v=mul(norm(P),Math.min(pk*JUMP,7.2));rig.hist=[];hands.forEach(h=>{if(h.touch&&!h.grab){h.touch=false;h.skip=.05}})}
-  else if(L>.35)rig.v=mul(s,Math.min(L*JUMP,7.2)/L);else rig.v=[0,0,0]}
+  if(pk>1.1&&pk>L){rig.v=mul(norm(P),Math.min(pk*JUMP(),7.2));rig.hist=[];hands.forEach(h=>{if(h.touch&&!h.grab){h.touch=false;h.skip=.05}})}
+  else if(L>.35)rig.v=mul(s,Math.min(L*JUMP(),7.2)/L);else rig.v=[0,0,0]}
  rig.last=nh;if(nh[1]<-6||Math.hypot(nh[0],nh[2])>29.5)respawn(nh);
  return nh}
 function respawn(h){const g=[0,.75,0];rig.p=add(rig.p,sub(g,h));rig.v=[0,0,0];rig.hist=[];rig.last=null;hands.forEach(q=>{q.last=null;q.grab=null;q.vis=null;q.touch=false})}
@@ -391,15 +413,15 @@ let xr=null,ref=null,layer=null,srcs=[null,null],lastT=0,fresh=true,snapReady=tr
 const buzz=(i,a,ms)=>{try{const g=srcs[i]&&srcs[i].gamepad,h=g&&(g.hapticActuators&&g.hapticActuators[0]);h&&h.pulse&&h.pulse(a,ms)}catch(e){}};
 function openKB(head,yaw){const f=[-Math.sin(yaw),0,-Math.cos(yaw)],p=add(head,mul(f,.5));const m=mm(rotAx([0,1,0],yaw),rotAx([1,0,0],-.38));m[12]=p[0];m[13]=Math.max(p[1]-.16,.36);m[14]=p[2];KB.M=m;KB.open=true;drawKB()}
 function poke(){hands.forEach((h,i)=>{ // press keys with a fingertip
-  const near=len(sub(h.tip,cb.p))<.17||len(sub(h.last||h.tip,cb.p))<.17;if(near&&!h.cb&&!KB.open){tap(3,.8,0);buzz(i,.8,50);cb.t=1;openKB(rig.last,body.yaw)}h.cb=near;
+  const near=len(sub(h.tip,cb.p))<.17||len(sub(h.last||h.tip,cb.p))<.17;if(near&&!h.cb&&!KB.open){tap(3,.8,0);buzz(i,.8,50);cb.t=1;openKB(rig.last,body.yaw)}h.cb=near;const bp=[-cb.p[0],cb.p[1],cb.p[2]],n2=len(sub(h.tip,bp))<.17||len(sub(h.last||h.tip,bp))<.17;if(n2&&!h.ab&&!KB.open&&!AC.open){tap(3,.8,0);buzz(i,.8,50);openAC(rig.last,body.yaw)}h.ab=n2;
   if(!KB.open)return;const l=mp(rinv(KB.M),h.tip),px=(l[0]/.72+.5)*1024,py=(.5-l[1]/.45)*640,k=KB.keys.find(k=>Math.abs(px-k.x)<k.w/2+4&&Math.abs(py-k.y)<k.h/2+4);
   if(l[2]>.02){h.kd=false;h.arm=true;return}if(l[2]<.008&&l[2]>-.12&&h.arm&&!h.kd&&k){h.kd=true;h.arm=false;KB.down=k;KB.t=.12;tap(3,.6,0);buzz(i,.7,30);
-   if(k.k=='DONE'){if(myName.trim()){KB.open=false;setName(myName.trim())}else drawKB()}else setName(k.k=='DELETE'?myName.slice(0,-1):k.k=='SPACE'?myName+' ':myName+k.k)}});
+   if(k.k=='DONE'){if(myName.trim()){KB.open=false;setName(myName.trim());if(!arm.set)openAC(rig.last,body.yaw)}else drawKB()}else setName(k.k=='DELETE'?myName.slice(0,-1):k.k=='SPACE'?myName+' ':myName+k.k)}});
  cb.t*=.9;if(KB.down&&(KB.t-=1/72)<0){KB.down=null;if(KB.open)drawKB()}}
 function xrFrame(t,frame){const s=frame.session;s.requestAnimationFrame(xrFrame); // ask for the next frame first, so one bad frame can never stop the game
  try{const dt=clamp((t-lastT)/1000||.0139,.004,.033);lastT=t;const vp=frame.getViewerPose(ref);gl.bindFramebuffer(gl.FRAMEBUFFER,layer.framebuffer);if(!vp){clear();return}
   const hm=Array.from(vp.transform.matrix);
-  if(fresh){fresh=false;const f=[-hm[8],0,-hm[10]];rig.yaw=-Math.atan2(-f[0],-f[2]);const h=md(rotAx([0,1,0],rig.yaw),[hm[12],hm[13],hm[14]]);rig.p=[-h[0],.75-h[1],-h[2]];rig.v=[0,0,0];rig.last=null;body.yaw=0;hands.forEach(q=>{q.last=null;q.vis=null;q.grab=null});if(!myName.trim())openKB([0,.63,0],0)}
+  if(fresh){fresh=false;const f=[-hm[8],0,-hm[10]];rig.yaw=-Math.atan2(-f[0],-f[2]);const h=md(rotAx([0,1,0],rig.yaw),[hm[12],hm[13],hm[14]]);rig.p=[-h[0],.75-h[1],-h[2]];rig.v=[0,0,0];rig.last=null;body.yaw=0;hands.forEach(q=>{q.last=null;q.vis=null;q.grab=null});AC.open=false;if(!myName.trim())openKB([0,.63,0],0);else if(!arm.set)openAC([0,.63,0],0)}
   let R=rotAx([0,1,0],rig.yaw);const toW=m=>{const o=mm(R,m);o[12]+=rig.p[0];o[13]+=rig.p[1];o[14]+=rig.p[2];return o};
   srcs=[null,null];for(const q of s.inputSources)if(q.handedness=='right'||q.handedness=='left')srcs[q.handedness=='left'?1:0]=q;
   // snap turn on the right stick
@@ -408,15 +430,15 @@ function xrFrame(t,frame){const s=frame.session;s.requestAnimationFrame(xrFrame)
   const hw=toW(hm),hc=mp(hw,[0,-.012,.1]);
   const H=[0,1].map(i=>{const q=srcs[i];if(!q)return null;const g=q.gripSpace&&frame.getPose(q.gripSpace,ref),y=q.targetRaySpace&&frame.getPose(q.targetRaySpace,ref);if(!g&&!y)return null;
    const pm=toW(Array.from((g||y).transform.matrix)),om=y?toW(Array.from(y.transform.matrix)):pm,B=q.gamepad?q.gamepad.buttons:[];
-   const X=norm(md(om,[0,-.22,-1])),Y0=md(om,[0,1,0]),Y=norm(perp(Y0,X)),Z=cross(X,Y);let p=[pm[12],pm[13],pm[14]];p=add(p,mul(X,.03));let ext=false,raw;const c=add(hc,[0,-.18,0]);p=add(c,mul(sub(p,c),1.14));
+   const X=norm(md(om,[0,-.22,-1])),Y0=md(om,[0,1,0]),Y=norm(perp(Y0,X)),Z=cross(X,Y);let p=[pm[12],pm[13],pm[14]];p=add(p,mul(X,.03));let ext=false,raw;const c=add(hc,[0,-.18,0]);{const o=sub(p,c);p=add(c,arm.set||AC.open?[o[0],o[1]*(o[1]<0&&!AC.open?1.16:1),o[2]]:mul(o,1.14))} // measured arms match yours, with a small boost downward so the ground stays easy to reach
    raw=sub(p,rig.p);
    // the monkey's arm has a fixed length: past a natural reach the hand eases to a stop instead of stretching the arm
-   {const S=add(hc,sub(mp(bones[0],mx(RIG.sh,i?-1:1)),mp(bones[19],[0,0,0]))),wr=sub(p,mul(X,.056)),d=sub(wr,S),D=len(d),a=.46,m=.07;ext=D>a;if(D>a)p=add(add(S,mul(d,(a+m*(1-Math.exp(-(D-a)/m)))/D)),mul(X,.056))}
+   {const S=add(hc,sub(mp(bones[0],mx(RIG.sh,i?-1:1)),mp(bones[19],[0,0,0]))),wr=sub(p,mul(X,.056)),d=sub(wr,S),D=len(d),a=arm.L*(arm.set?.95:.86),m=arm.L*(arm.set?.04:.13);AC.d[i]=D;AC.dir[i]=mul(d,1/(D||1));ext=D>a;if(D>a)p=add(add(S,mul(d,(a+m*(1-Math.exp(-(D-a)/m)))/D)),mul(X,.056))}
    return{p,ext,raw,m:frame3(X,Y,Z),grip:B[1]?B[1].value:0,trig:B[0]?B[0].value:0}});
   const n=2;let nh=hc;if(!rig.last){rig.last=hc;hands.forEach((h,i)=>{if(!h.last&&H[i])h.last=unstick(H[i].p,HR)})}
   nh=locomote(hc,H,dt);const sh=sub(nh,hc),hb=mm(hw,[1,0,0,0,0,1,0,0,0,0,1,0,0,-.012,.1,1]);hb[12]=nh[0];hb[13]=nh[1];hb[14]=nh[2];
   hands.forEach((h,i)=>{if(H[i]){if(!h.last)h.last=H[i].p;showHand(i,h,H[i].m,dt,H[i].grip,H[i].trig)}else restHand(h,i,hb,dt)});
-  pose(hb,hands,rig.v,dt);poke();
+  pose(hb,hands,rig.v,dt);poke();armCheck(dt,H,nh);
   shadows(nh);R=rotAx([0,1,0],rig.yaw);
   const V=vp.views.map(v=>{const w=toW(Array.from(v.transform.matrix)),pm=Array.from(v.projectionMatrix);return{V:rinv(w),P:pm,c:[w[12],w[13],w[14]],v:layer.getViewport(v)}});
   const on=V.map((v,i)=>i<2&&mirrorPass(i,v.P,v.V,v.c));gl.bindFramebuffer(gl.FRAMEBUFFER,layer.framebuffer);clear();
@@ -428,7 +450,7 @@ async function enterVR(){audio();const msg=$('msg');if(!navigator.xr){msg.textCo
  try{const s=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor']});try{await gl.makeXRCompatible()}catch(e){}
   xr=s;layer=new XRWebGLLayer(s,gl,{antialias:true,framebufferScaleFactor:1});try{layer.fixedFoveation=.4}catch(e){}s.updateRenderState({baseLayer:layer,depthNear:.03,depthFar:FAR});
   try{ref=await s.requestReferenceSpace('local-floor')}catch(e){ref=await s.requestReferenceSpace('local')}
-  ref.addEventListener&&ref.addEventListener('reset',()=>{fresh=true});fresh=true;frameErr=0;s.addEventListener('end',()=>{xr=null;KB.open=false;hands.forEach(h=>{h.touch=false;h.al=0});body.yaw=0;lastT=0;requestAnimationFrame(flat)});s.requestAnimationFrame(xrFrame);msg.textContent=''}
+  ref.addEventListener&&ref.addEventListener('reset',()=>{fresh=true});fresh=true;frameErr=0;s.addEventListener('end',()=>{xr=null;KB.open=false;AC.open=false;hands.forEach(h=>{h.touch=false;h.al=0});body.yaw=0;lastT=0;requestAnimationFrame(flat)});s.requestAnimationFrame(xrFrame);msg.textContent=''}
  catch(e){msg.textContent=/Quest|Oculus/i.test(navigator.userAgent)?'VR is blocked inside this page. Put the file on your GitHub page and open that link in the Quest browser.':'VR could not start here. Open the game in the Quest browser.';console.warn(e)}}
 
 /* ---------- on a phone or computer: spin the monkey ---------- */
@@ -454,6 +476,6 @@ function step(T,dt){
  shadows(tg);const on=mirrorPass(0,Pm,Vw,eye);gl.bindFramebuffer(gl.FRAMEBUFFER,null);clear();mainPass(0,Pm,Vw,eye,[0,0,cw,ch],on,true)}
 if(navigator.xr&&navigator.xr.isSessionSupported)navigator.xr.isSessionSupported('immersive-vr').then(ok=>{if(!ok)$('msg').textContent='Drag to spin your monkey. To play, open this in the Quest browser.'}).catch(()=>{$('msg').textContent='Drag to spin your monkey. VR may be blocked inside this page, so play from your GitHub link.'});else $('msg').textContent='Drag to spin your monkey. To play, open this in the Quest browser.';
 requestAnimationFrame(flat);
-window.SLUDGE={bones,RIG,mp,rig,hands,cam,step,Col,KB,body}; // handy for testing
+window.SLUDGE={arm,AC,bones,RIG,mp,rig,hands,cam,step,Col,KB,body}; // handy for testing
 }
 </script></body></html>
